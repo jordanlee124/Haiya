@@ -1,0 +1,47 @@
+import { UPGRADES, BOONS, MANA_GROWTH, SPAWN_RADIUS } from '../data.js';
+
+export const isMaxed = (id, level) => level >= (UPGRADES[id].max ?? Infinity);
+
+// The player's tower in one run: its health, mana, upgrades and boons.
+export class Spire {
+  constructor(permanent = {}) {
+    this.permanent = { ...permanent };
+    this.bought = {};
+    this.boons = {};
+    this.mana = 30;
+    this.hp = this.stat('health');
+  }
+
+  level(id) { return (this.permanent[id] || 0) + (this.bought[id] || 0); }
+
+  stat(id) {
+    let value = UPGRADES[id].value(this.level(id));
+    for (const [key, boon] of Object.entries(BOONS)) {
+      if (boon.stat === id) value *= 1 + boon.each * (this.boons[key] || 0);
+    }
+    return id === 'range' ? Math.min(SPAWN_RADIUS - 25, value) : value;
+  }
+
+  cost(id) { return Math.ceil(UPGRADES[id].mana * MANA_GROWTH ** (this.bought[id] || 0)); }
+  canBuy(id) { return this.mana >= this.cost(id) && !isMaxed(id, this.level(id)); }
+
+  buy(id) {
+    if (!this.canBuy(id)) return false;
+    this.mana -= this.cost(id);
+    this.keepingWounds(() => { this.bought[id] = (this.bought[id] || 0) + 1; });
+    return true;
+  }
+
+  addBoon(key) { this.keepingWounds(() => { this.boons[key] = (this.boons[key] || 0) + 1; }); }
+
+  // Raising maximum health also raises current health by the same amount.
+  keepingWounds(change) {
+    const before = this.stat('health');
+    change();
+    this.hp += this.stat('health') - before;
+  }
+
+  mend(dt) { this.hp = Math.min(this.stat('health'), this.hp + this.stat('regen') * dt); }
+  takeHit(damage) { this.hp = Math.max(0, this.hp - damage * (1 - this.stat('armour'))); }
+  get fallen() { return this.hp <= 0; }
+}
