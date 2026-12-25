@@ -1,8 +1,8 @@
 import { RING_SLOTS } from '../data.js';
 
 // Bolts take their element from the ring, one slot after another, so the order
-// of the runes decides which reactions happen.
-export class RuneRing {
+// of the charms decides which reactions happen.
+export class CharmRing {
   constructor() {
     this.slots = Array(RING_SLOTS).fill(null);
     this.slots[0] = 'fire';

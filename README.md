@@ -1,8 +1,8 @@
 # Haiya
 
-A fantasy idle tower defence game for phone and PC browsers. One spire stands in a clearing, waves never stop, and each run leaves embers that make the next spire stronger.
+A Japanese fantasy idle tower defence game for phone and PC browsers. One pagoda stands in a cherry blossom clearing, yokai never stop coming, and each run leaves jade that makes the next pagoda stronger.
 
-The twist is the **rune ring**: bolts take their element from five slots in order, and two different elements landing on one foe set off a reaction, so the order you put your runes in matters.
+The twist is the **charm ring**: bolts take their element from five slots in order, and two different elements landing on one foe set off a reaction, so the order you put your charms in matters.
 
 ## Run it
 
@@ -19,9 +19,9 @@ npm run balance  # a bot plays 25 runs and prints how progress feels
 | Where | What |
 | --- | --- |
 | `src/data.js` | Every number to tune: upgrades, enemies, boons, wave scaling |
-| `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Spire`, `RuneRing`, `Waves`, `Enemy` and `Bolt` objects |
+| `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Pagoda`, `CharmRing`, `Waves`, `Enemy` and `Bolt` objects |
 | `src/battle/Element.js`, `Reaction.js` | One small subclass per element and per reaction |
-| `src/Sanctum.js` | What lasts between runs: embers and permanent upgrades |
+| `src/Shrine.js` | What lasts between runs: jade and permanent upgrades |
 | `src/Game.js` | The clock, saving, and moving between runs |
 | `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring) |
 

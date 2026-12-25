@@ -1,15 +1,15 @@
 import { UPGRADES } from '../data.js';
-import { isMaxed } from '../battle/Spire.js';
+import { isMaxed } from '../battle/Pagoda.js';
 import { ELEMENTS } from '../battle/Element.js';
 import { REACTIONS } from '../battle/Reaction.js';
-import { runeSvg } from './art.js';
+import { charmSvg } from './art.js';
 import { fmt, showStat } from './format.js';
 
 const AMOUNTS = [1, 5, Infinity];
 const GROUPS = { attack: 'Attack', defence: 'Defence', fortune: 'Fortune' };
 const $ = id => document.getElementById(id);
 
-// The upgrade list and rune ring. In a run it spends mana; between runs, embers.
+// The upgrade list and charm ring. In a run it spends ki; between runs, jade.
 export class Panel {
   constructor(game) {
     this.game = game;
@@ -23,7 +23,7 @@ export class Panel {
       $('amount').textContent = ['Buy 1', 'Buy 5', 'Buy max'][this.amount];
     });
     $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.purchase(b); });
-    $('ring').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.tapRune(Number(b.dataset.slot)); });
+    $('ring').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.tapCharm(Number(b.dataset.slot)); });
     $('list').innerHTML = Object.entries(GROUPS).map(([tab, title]) => `<div class="group" data-tab="${tab}"><h3>${title}</h3>${this.buttons(tab)}</div>`).join('');
     this.openTab('attack');
   }
@@ -40,7 +40,7 @@ export class Panel {
     this.update();
   }
 
-  get shop() { return this.game.battle?.spire ?? this.game.sanctum; }
+  get shop() { return this.game.battle?.pagoda ?? this.game.shrine; }
 
   purchase(button) {
     let bought = 0;
@@ -51,7 +51,7 @@ export class Panel {
     this.update();
   }
 
-  tapRune(slot) {
+  tapCharm(slot) {
     const { battle } = this.game;
     if (!battle) return;
     if (this.held === null) { if (battle.ring.slots[slot]) this.held = slot; }
@@ -60,14 +60,14 @@ export class Panel {
   }
 
   update() {
-    const { battle, sanctum } = this.game, { shop } = this;
-    $('money').textContent = battle ? `${fmt(Math.floor(battle.spire.mana))} mana` : '';
-    $('emberMoney').textContent = battle ? `${fmt(Math.floor(battle.embers))} embers this run` : `${fmt(sanctum.embers)} embers`;
+    const { battle, shrine } = this.game, { shop } = this;
+    $('money').textContent = battle ? `${fmt(Math.floor(battle.pagoda.ki))} ki` : '';
+    $('jadeMoney').textContent = battle ? `${fmt(Math.floor(battle.jade))} jade this run` : `${fmt(shrine.jade)} jade`;
     for (const b of $('list').querySelectorAll('button')) {
-      const { id } = b.dataset, u = UPGRADES[id], level = battle ? battle.spire.level(id) : sanctum.levels[id] || 0;
+      const { id } = b.dataset, u = UPGRADES[id], level = battle ? battle.pagoda.level(id) : shrine.levels[id] || 0;
       const maxed = isMaxed(id, level), show = showStat[u.show];
-      b.children[1].textContent = show(battle ? battle.spire.stat(id) : u.value(level));
-      b.children[2].textContent = maxed ? 'Max' : `${fmt(shop.cost(id))} ${battle ? 'mana' : 'embers'}`;
+      b.children[1].textContent = show(battle ? battle.pagoda.stat(id) : u.value(level));
+      b.children[2].textContent = maxed ? 'Max' : `${fmt(shop.cost(id))} ${battle ? 'ki' : 'jade'}`;
       b.disabled = !shop.canBuy(id);
     }
     this.updateRing(battle);
@@ -83,8 +83,8 @@ export class Panel {
         $('ring').innerHTML = ring.slots.map((_, i) => `<button data-slot="${i}"></button>`).join('');
       }
       ring.slots.forEach((id, i) => {
-        const b = $('ring').children[i], name = id ? `${ELEMENTS[id].name} rune` : 'Empty slot';
-        b.innerHTML = id ? runeSvg(id) : '';
+        const b = $('ring').children[i], name = id ? `${ELEMENTS[id].name} charm` : 'Empty slot';
+        b.innerHTML = id ? charmSvg(id) : '';
         b.setAttribute('aria-label', `Slot ${i + 1}: ${name}`);
       });
     }
@@ -98,8 +98,8 @@ export class Panel {
   ringHint(ring) {
     const have = id => ring.count(id) > 0;
     const known = REACTIONS.filter(r => r.pair.every(have));
-    if (!known.length) return 'Bolts fire in this order. Two different elements on one foe set off a reaction.';
-    if (known.length === 1) return `${known[0].pair.map(p => ELEMENTS[p].name).join(' + ')}: ${known[0].does}. Tap two runes to swap them.`;
-    return `Reactions: ${known.map(r => r.name).join(', ')}. Tap two runes to swap them.`;
+    if (!known.length) return 'Bolts fire in this order. Mixed elements react.';
+    if (known.length === 1) return `${known[0].pair.map(p => ELEMENTS[p].name).join(' + ')}: ${known[0].does}. Tap two charms to swap them.`;
+    return `Reactions: ${known.map(r => r.name).join(', ')}. Tap two charms to swap them.`;
   }
 }

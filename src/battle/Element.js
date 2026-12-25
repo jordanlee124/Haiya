@@ -1,4 +1,4 @@
-// What each rune does to a foe it hits. To add an element: write a subclass,
+// What each charm does to a foe it hits. To add an element: write a subclass,
 // list it in ELEMENTS, and give it reactions in Reaction.js.
 class Element {
   constructor(id, name, does) { Object.assign(this, { id, name, does }); }

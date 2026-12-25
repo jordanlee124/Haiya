@@ -15,7 +15,7 @@ export class Waves {
     const kinds = Object.keys(ENEMIES).filter(k => k !== 'boss' && ENEMIES[k].from <= this.number);
     const n = enemyCount(this.number);
     for (let i = 0; i < n; i++) {
-      this.queue.push({ at: (i / n) * SPAWN_SECONDS, kind: rng.next() < 0.45 ? 'goblin' : rng.pick(kinds) });
+      this.queue.push({ at: (i / n) * SPAWN_SECONDS, kind: rng.next() < 0.45 ? 'kappa' : rng.pick(kinds) });
     }
     if (this.number % BOSS_EVERY === 0) this.queue.push({ at: SPAWN_SECONDS, kind: 'boss' });
   }

@@ -1,12 +1,13 @@
 import { ENEMIES, SPAWN_RADIUS, RING_SLOTS } from '../data.js';
 import { Rng } from '../battle/Rng.js';
 import { REACTIONS } from '../battle/Reaction.js';
-import { COLOURS, SPRITES, drawRune, drawSpire, drawTree } from './art.js';
+import { COLOURS, SPRITES, drawCharm, drawPagoda, drawPond, drawStoneLantern, drawTorii, drawTree } from './art.js';
 import { fmt } from './format.js';
 
 const REACTION_COLOUR = { shatter: '#e6faff', overload: '#ff9d4d', stasis: '#8fdcf5' };
-const VIEW = 285; // world units from the spire to the nearest screen edge
+const VIEW = 285; // world units from the pagoda to the nearest screen edge
 const MAX_EFFECTS = 90;
+const PETALS = 22;
 const TAU = Math.PI * 2;
 
 // Draws a Battle. Reads its state and empties its event list, and never changes the rules.
@@ -17,6 +18,7 @@ export class Renderer {
     this.effects = [];
     this.shake = 0;
     this.time = 0;
+    this.petals = Array.from({ length: PETALS }, () => ({ x: Math.random(), y: Math.random(), speed: 0.03 + Math.random() * 0.04, sway: Math.random() * TAU }));
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.resizer = new ResizeObserver(() => this.resize());
     this.resizer.observe(canvas);
@@ -50,15 +52,15 @@ export class Renderer {
 
   paintGround() {
     const [canvas, c] = this.layer(this.canvas.width, this.canvas.height), rng = new Rng(11);
-    c.fillStyle = '#17453d';
+    c.fillStyle = '#24505a';
     c.fillRect(0, 0, canvas.width, canvas.height);
     this.toWorld(c);
     const disc = (r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); };
-    disc(318, '#2f7050');
+    disc(318, '#5f8f5e');
     const meadow = c.createLinearGradient(-200, -250, 200, 260);
-    meadow.addColorStop(0, '#a9c96b'); meadow.addColorStop(1, '#6fa75c');
+    meadow.addColorStop(0, '#c5d98a'); meadow.addColorStop(1, '#8dba74');
     disc(300, meadow);
-    disc(62, '#d9c48c55');
+    this.paintGarden(c, disc);
     const scatter = (n, near, far, draw) => {
       for (let i = 0; i < n; i++) {
         const a = rng.next() * TAU, r = near + (far - near) * Math.sqrt(rng.next());
@@ -66,31 +68,53 @@ export class Renderer {
       }
     };
     c.lineWidth = 1.8; c.lineCap = 'round';
-    scatter(130, 60, 290, (x, y) => {
-      c.strokeStyle = rng.next() < 0.5 ? '#5d9650' : '#c1d983';
+    scatter(120, 90, 290, (x, y) => {
+      c.strokeStyle = rng.next() < 0.5 ? '#74a362' : '#dcebab';
       c.beginPath(); c.moveTo(x - 3, y - 5); c.lineTo(x, y); c.lineTo(x + 3, y - 6); c.stroke();
     });
-    scatter(46, 70, 285, (x, y) => {
-      c.fillStyle = rng.pick(['#fff3dc', '#ffd35c', '#e8697a']);
-      c.beginPath(); c.arc(x, y, 2.4, 0, TAU); c.fill();
+    scatter(90, 95, 296, (x, y) => {
+      c.fillStyle = rng.pick(['#fff0f3', '#f9c3d2', '#f093b0']); // fallen petals
+      c.beginPath(); c.ellipse(x, y, 3, 1.8, rng.next() * TAU, 0, TAU); c.fill();
     });
     scatter(12, 90, 280, (x, y) => {
       c.fillStyle = '#4d865088'; c.beginPath(); c.ellipse(x + 3, y + 3, 11, 5, 0, 0, TAU); c.fill();
       c.fillStyle = '#a9aca0'; c.beginPath(); c.ellipse(x, y, 9, 6, 0, 0, TAU); c.fill();
       c.fillStyle = '#d3d4c4'; c.beginPath(); c.ellipse(x - 2, y - 2, 5, 3, 0, 0, TAU); c.fill();
     });
+    this.paintProps(c);
     const trees = [], reach = Math.hypot(this.w, this.h) / 2 / this.scale + 60;
     for (let r = 312; r < reach; r += 30) {
       const n = Math.floor((TAU * r) / 36);
       for (let i = 0; i < n; i++) {
         const a = ((i + rng.next() * 0.7) / n) * TAU, d = r + rng.next() * 16;
-        trees.push([Math.cos(a) * d, Math.sin(a) * d + 14, 0.8 + rng.next() * 0.5, rng.next() < 0.5 ? 0 : 1]);
+        trees.push([Math.cos(a) * d, Math.sin(a) * d + 14, 0.8 + rng.next() * 0.5, rng.pick(r < 330 ? ['deep', 'pale', 'pale'] : ['pine', 'pine', 'pine', 'deep', 'pale'])]);
       }
     }
-    for (const [x, y, size, tone] of trees.sort((a, b) => a[1] - b[1])) {
-      c.save(); c.translate(x, y); c.scale(size, size); drawTree(c, tone); c.restore();
+    for (const [x, y, size, kind] of trees.sort((a, b) => a[1] - b[1])) {
+      c.save(); c.translate(x, y); c.scale(size, size); drawTree(c, kind); c.restore();
     }
     return canvas;
+  }
+
+  // Raked gravel around the pagoda, and stepping stones out to the gate.
+  paintGarden(c, disc) {
+    disc(84, '#a9a894'); disc(80, '#efe5d0');
+    c.strokeStyle = '#d3c6ad'; c.lineWidth = 1.6;
+    for (let r = 44; r < 80; r += 7) { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+    for (let i = 0; i < 9; i++) {
+      const d = 92 + i * 16, x = -d * 0.72 + (i % 2) * 7, y = d * 0.69 + (i % 2) * 5;
+      c.fillStyle = '#6d8a6088'; c.beginPath(); c.ellipse(x + 2, y + 3, 11, 7, 0, 0, TAU); c.fill();
+      c.fillStyle = '#c9c7bd'; c.beginPath(); c.ellipse(x, y, 10, 6.5, 0, 0, TAU); c.fill();
+    }
+  }
+
+  paintProps(c) {
+    const put = (draw, x, y, size) => { c.save(); c.translate(x, y); c.scale(size, size); draw(c); c.restore(); };
+    put(drawPond, 188, -92, 0.95);
+    put(drawTorii, -176, 172, 1.05);
+    put(drawStoneLantern, -104, 60, 1);
+    put(drawStoneLantern, -52, 112, 1);
+    put(drawStoneLantern, 118, -62, 1);
   }
 
   // Each foe is drawn once in normal colours and once in white, for the hit flash.
@@ -120,7 +144,7 @@ export class Renderer {
       if (e.t === 'die') this.add({ ...e, life: 0.45 });
       if (e.t === 'arc') this.add({ ...e, life: 0.16 });
       if (e.t === 'react') this.add({ ...e, life: 0.7 });
-      if (e.t === 'nova') { this.add({ ...e, life: 0.6 }); this.shake = 7; }
+      if (e.t === 'bell') { this.add({ ...e, life: 0.6 }); this.shake = 7; }
       if (e.t === 'struck') { this.add({ ...e, life: 0.2 }); this.shake = Math.max(this.shake, 2.5); }
       if (e.t === 'fall') { this.effects = []; this.shake = 12; }
     }
@@ -138,20 +162,32 @@ export class Renderer {
     this.toWorld(c);
     this.shake = Math.max(0, this.shake - dt * 25);
     if (this.shake && !this.calm.matches) c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
-    if (battle) this.drawRange(battle.spire.stat('range'));
+    if (battle) this.drawRange(battle.pagoda.stat('range'));
 
     const foes = battle ? [...battle.enemies].sort((a, b) => a.y - b.y) : [];
     for (const e of foes) if (e.y < 0) this.drawEnemy(e);
-    c.save(); c.scale(0.8, 0.8); drawSpire(c); c.restore();
+    c.save(); c.scale(0.95, 0.95); drawPagoda(c); c.restore();
     this.drawRing(battle);
     for (const e of foes) if (e.y >= 0) this.drawEnemy(e);
     if (battle) for (const b of battle.bolts) this.drawBolt(b);
     this.drawEffects(dt);
+    if (!this.calm.matches) this.drawPetals(dt);
+  }
+
+  drawPetals(dt) {
+    const c = this.c;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.fillStyle = '#ffd3df';
+    for (const p of this.petals) {
+      p.y += p.speed * dt; p.x += p.speed * 0.6 * dt; p.sway += dt * 2;
+      if (p.y > 1.05) { p.y = -0.05; p.x = Math.random() * 1.1 - 0.2; }
+      c.beginPath(); c.ellipse(p.x * this.w + Math.sin(p.sway) * 9, p.y * this.h, 4.5, 2.5, p.sway, 0, TAU); c.fill();
+    }
   }
 
   drawRange(r) {
     const c = this.c;
-    c.strokeStyle = '#fff3dc99'; c.lineWidth = 2; c.setLineDash([9, 9]); c.lineDashOffset = this.calm.matches ? 0 : -this.time * 6;
+    c.strokeStyle = '#ffffffb0'; c.lineWidth = 2; c.setLineDash([9, 9]); c.lineDashOffset = this.calm.matches ? 0 : -this.time * 6;
     c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
     c.setLineDash([]);
   }
@@ -161,11 +197,9 @@ export class Renderer {
     const c = this.c, turn = this.calm.matches ? 0 : this.time * 0.35;
     battle.ring.slots.forEach((id, i) => {
       if (!id) return;
-      const a = turn + (i / RING_SLOTS) * TAU, x = Math.cos(a) * 42, y = -18 + Math.sin(a) * 24;
+      const a = turn + (i / RING_SLOTS) * TAU, x = Math.cos(a) * 56, y = -14 + Math.sin(a) * 30;
       const next = i === battle.ring.nextSlot;
-      c.fillStyle = next ? '#74283f' : '#43101f';
-      c.beginPath(); c.arc(x, y, next ? 11 : 9, 0, TAU); c.fill();
-      drawRune(c, id, x, y, next ? 15 : 12);
+      drawCharm(c, id, x, y, next ? 27 : 20);
     });
   }
 
@@ -173,7 +207,7 @@ export class Renderer {
     const c = this.c, size = e.type.size, stride = e.frozen || this.calm.matches ? 0 : Math.sin(this.time * (4 + e.type.speed / 8) + e.id);
     const flash = this.effects.some(f => f.t === 'hit' && f.age < 0.06 && Math.abs(f.x - e.x) + Math.abs(f.y - e.y) < 6);
     const sprite = this.sprites[e.kind][flash ? 1 : 0], side = (100 * size) / 14;
-    c.fillStyle = '#1f4a3f55';
+    c.fillStyle = '#2a3f4455';
     c.beginPath(); c.ellipse(e.x + 3, e.y + size * 0.8, size, size * 0.4, 0, 0, TAU); c.fill();
     c.save();
     c.translate(e.x, e.y + size * 0.8 - Math.abs(stride) * 2);
@@ -186,11 +220,11 @@ export class Renderer {
       c.beginPath(); c.roundRect(e.x - size * 1.1, e.y - size * 1.9, size * 2.2, size * 2.8, 5); c.fill(); c.stroke();
     }
     const top = e.y - size * 2.3;
-    if (e.mark) drawRune(c, e.mark, e.x, top - 8, 11);
+    if (e.mark) drawCharm(c, e.mark, e.x, top - 10, 15);
     if (e.hp < e.max) {
       const w = Math.max(20, size * 1.8);
-      c.fillStyle = '#2a1420aa'; c.fillRect(e.x - w / 2, top, w, 3.5);
-      c.fillStyle = e.isBoss ? '#ffd35c' : '#e2475a'; c.fillRect(e.x - w / 2, top, w * Math.max(0, e.hp / e.max), 3.5);
+      c.fillStyle = '#1d2147aa'; c.fillRect(e.x - w / 2, top, w, 3.5);
+      c.fillStyle = e.isBoss ? '#b7a4ff' : '#e5452f'; c.fillRect(e.x - w / 2, top, w * Math.max(0, e.hp / e.max), 3.5);
     }
   }
 
@@ -215,15 +249,15 @@ export class Renderer {
   }
 
   fx_hit(c, f, p) {
-    c.font = `800 ${f.how === 'crit' ? 17 : 12}px "Alegreya Sans", sans-serif`;
-    c.fillStyle = f.how === 'crit' ? '#ffd35c' : '#fff';
-    c.strokeStyle = '#2a1420'; c.lineWidth = 3; c.lineJoin = 'round';
+    c.font = `900 ${f.how === 'crit' ? 17 : 12}px "Zen Kaku Gothic New", sans-serif`;
+    c.fillStyle = f.how === 'crit' ? '#ffe05c' : '#fff';
+    c.strokeStyle = '#1d2147'; c.lineWidth = 3; c.lineJoin = 'round';
     const x = f.x + f.dx, y = f.y - 22 - p * 18;
     c.strokeText(fmt(f.n), x, y); c.fillText(fmt(f.n), x, y);
   }
 
   fx_die(c, f, p) {
-    c.fillStyle = '#fff3dc';
+    c.fillStyle = '#fff6ec';
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * TAU, d = ENEMIES[f.kind].size * (0.4 + p * 1.4);
       c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.7, 5 * (1 - p), 0, TAU); c.fill();
@@ -240,20 +274,20 @@ export class Renderer {
     const r = f.id === 'overload' ? 65 : 26;
     c.strokeStyle = REACTION_COLOUR[f.id]; c.lineWidth = 5 * (1 - p) + 1;
     c.beginPath(); c.arc(f.x, f.y, r * Math.min(1, p * 2.5), 0, TAU); c.stroke();
-    c.font = '800 14px "Alegreya Sans", sans-serif';
-    c.fillStyle = REACTION_COLOUR[f.id]; c.strokeStyle = '#2a1420'; c.lineWidth = 3.5; c.lineJoin = 'round';
+    c.font = '900 14px "Zen Kaku Gothic New", sans-serif';
+    c.fillStyle = REACTION_COLOUR[f.id]; c.strokeStyle = '#1d2147'; c.lineWidth = 3.5; c.lineJoin = 'round';
     const name = REACTIONS.find(x => x.id === f.id).name;
     c.strokeText(name, f.x, f.y - 36 - p * 14); c.fillText(name, f.x, f.y - 36 - p * 14);
   }
 
-  fx_nova(c, f, p) {
-    c.strokeStyle = '#ffd35c'; c.lineWidth = 16 * (1 - p) + 2;
+  fx_bell(c, f, p) {
+    c.strokeStyle = '#ffe9b8'; c.lineWidth = 16 * (1 - p) + 2;
     c.beginPath(); c.arc(0, 0, f.r * p, 0, TAU); c.stroke();
   }
 
   fx_struck(c, f) {
     if (!f.ranged) return;
-    c.strokeStyle = '#d9ff8a'; c.lineWidth = 3;
+    c.strokeStyle = '#ff8a4d'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(f.x, f.y - 14); c.lineTo(0, -20); c.stroke();
   }
 }

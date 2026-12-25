@@ -2,7 +2,7 @@ import { ENEMIES, TOWER_RADIUS, enemyHp, enemyDmg } from '../data.js';
 
 const MARK_SECONDS = 4;
 
-// One class for every foe. What makes a wolf a wolf is its row in ENEMIES.
+// One class for every foe. What makes a kappa a kappa is its row in ENEMIES.
 export class Enemy {
   static spawn(id, kind, wave, x, y) {
     const hp = enemyHp(wave) * ENEMIES[kind].hp;
@@ -38,7 +38,7 @@ export class Enemy {
     this.y += (this.y / d) * distance;
   }
 
-  // Walks towards the spire. Returns true on the ticks when it lands a blow.
+  // Walks towards the pagoda. Returns true on the ticks when it lands a blow.
   advance(dt) {
     this.markT -= dt;
     this.slowT -= dt;

@@ -1,5 +1,5 @@
 import { Battle, STEP } from './battle/Battle.js';
-import { Sanctum } from './Sanctum.js';
+import { Shrine } from './Shrine.js';
 import { SaveStore } from './SaveStore.js';
 import { Renderer } from './ui/Renderer.js';
 import { Hud } from './ui/Hud.js';
@@ -15,7 +15,7 @@ export class Game {
   constructor(canvas) {
     this.store = new SaveStore();
     const saved = this.store.load();
-    this.sanctum = new Sanctum(saved.sanctum);
+    this.shrine = new Shrine(saved.shrine);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
@@ -28,7 +28,7 @@ export class Game {
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(this);
     this.panel = new Panel(this);
-    this.hud.showHome(null, this.sanctum);
+    this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
 
@@ -66,7 +66,7 @@ export class Game {
   refresh() { this.hud.update(); this.panel.update(); }
 
   begin() {
-    this.battle = new Battle(this.sanctum.levels);
+    this.battle = new Battle(this.shrine.levels);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -74,10 +74,10 @@ export class Game {
   }
 
   endRun() {
-    const result = this.sanctum.bank(this.battle);
+    const result = this.shrine.bank(this.battle);
     this.battle = null;
     this.paused = false;
-    this.hud.showHome(result, this.sanctum);
+    this.hud.showHome(result, this.shrine);
     this.save();
     this.refresh();
   }
@@ -85,8 +85,8 @@ export class Game {
   returnFrom(time) {
     const seconds = (Date.now() - time) / 1000;
     if (!(seconds > AWAY_AFTER)) return;
-    const embers = this.sanctum.keepVigil(seconds);
-    if (embers) { this.hud.toast(`The spire gathered ${fmt(embers)} embers while you were away.`); this.save(); }
+    const jade = this.shrine.keepVigil(seconds);
+    if (jade) { this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`); this.save(); }
   }
 
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
@@ -97,11 +97,11 @@ export class Game {
     this.refresh();
   }
   chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.refresh(); } }
-  nova() { if (!this.paused) { this.battle?.castNova(); this.refresh(); } }
+  bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
 
   save() {
     this.sinceSave = 0;
-    const { sanctum, battle, speed, autoDraft } = this;
-    this.store.save({ sanctum, battle, speed, autoDraft, at: Date.now() });
+    const { shrine, battle, speed, autoDraft } = this;
+    this.store.save({ shrine, battle, speed, autoDraft, at: Date.now() });
   }
 }

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/battle/Battle.js';
 import { Enemy } from '../src/battle/Enemy.js';
 import { ELEMENTS } from '../src/battle/Element.js';
-import { Sanctum } from '../src/Sanctum.js';
+import { Shrine } from '../src/Shrine.js';
+import { upgradeV1 } from '../src/SaveStore.js';
 
 const run = (battle, seconds) => {
   for (let i = 0; i < seconds * 30; i++) { if (battle.draft) battle.autoDraft(); battle.step(); }
   return battle;
 };
-const withFoe = (kind = 'troll', x = 100, y = 0) => {
+const withFoe = (kind = 'oni', x = 100, y = 0) => {
   const b = new Battle({}, 1), foe = Enemy.spawn(b.nextId++, kind, 1, x, y);
   b.enemies.push(foe);
   return [b, foe];
@@ -27,7 +28,7 @@ test('a run saved mid-battle resumes exactly where it was', () => {
   assert.equal(JSON.stringify(run(live, 40)), JSON.stringify(run(loaded, 40)));
 });
 
-test('an undefended spire falls, and the run stops', () => {
+test('an undefended pagoda falls, and the run stops', () => {
   const b = run(new Battle({}, 3), 1200);
   assert.ok(b.over);
   const { time } = b;
@@ -69,14 +70,14 @@ test('bolts follow the ring order and skip empty slots', () => {
   assert.deepEqual([ring.draw(), ring.draw(), ring.draw(), ring.draw()], ['fire', 'storm', 'frost', 'fire']);
 });
 
-test('mana buys an upgrade once and never goes negative', () => {
-  const { spire } = new Battle({}, 1);
-  spire.mana = spire.cost('damage');
-  const before = spire.stat('damage');
-  assert.ok(spire.buy('damage'));
-  assert.ok(spire.stat('damage') > before);
-  assert.equal(spire.mana, 0);
-  assert.equal(spire.buy('damage'), false);
+test('ki buys an upgrade once and never goes negative', () => {
+  const { pagoda } = new Battle({}, 1);
+  pagoda.ki = pagoda.cost('damage');
+  const before = pagoda.stat('damage');
+  assert.ok(pagoda.buy('damage'));
+  assert.ok(pagoda.stat('damage') > before);
+  assert.equal(pagoda.ki, 0);
+  assert.equal(pagoda.buy('damage'), false);
 });
 
 test('every draft offers three different choices', () => {
@@ -92,13 +93,25 @@ test('every draft offers three different choices', () => {
   assert.ok(drafts >= 6);
 });
 
-test('the sanctum banks a run and caps offline embers at 8 hours', () => {
-  const s = new Sanctum(), b = new Battle({}, 1);
-  Object.assign(b, { embers: 120.9, time: 120 });
+test('the shrine banks a run and caps offline jade at 8 hours', () => {
+  const s = new Shrine(), b = new Battle({}, 1);
+  Object.assign(b, { jade: 120.9, time: 120 });
   b.waves.number = 9;
-  assert.deepEqual(s.bank(b), { embers: 120, record: true, wave: 9 });
+  assert.deepEqual(s.bank(b), { jade: 120, record: true, wave: 9 });
   const day = s.keepVigil(86400);
   assert.equal(day, 8 * 60 * 60 * 0.2);
   assert.equal(s.keepVigil(-50), 0);
-  assert.equal(s.embers, 120 + day);
+  assert.equal(s.jade, 120 + day);
+});
+
+test('a save from the first theme still loads, with its run', () => {
+  const b = run(new Battle({ damage: 9 }, 7), 60);
+  b.events = [];
+  const now = JSON.stringify({ shrine: { jade: 77, levels: { damage: 9 } }, battle: b });
+  const names = { shrine: 'sanctum', jade: 'embers', pagoda: 'spire', ki: 'mana', bellIn: 'novaIn', charm: 'rune', kappa: 'goblin', kitsune: 'wolf', oni: 'troll', lantern: 'hexer' };
+  const old = now.replace(/"(\w+)"/g, (whole, w) => (names[w] ? `"${names[w]}"` : whole));
+  assert.notEqual(old, now);
+  assert.equal(upgradeV1(old), now);
+  const loaded = Battle.fromJSON(JSON.parse(upgradeV1(old)).battle);
+  assert.equal(JSON.stringify(run(loaded, 20)), JSON.stringify(run(b, 20)));
 });

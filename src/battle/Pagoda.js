@@ -1,14 +1,14 @@
-import { UPGRADES, BOONS, MANA_GROWTH, SPAWN_RADIUS } from '../data.js';
+import { UPGRADES, BOONS, KI_GROWTH, SPAWN_RADIUS } from '../data.js';
 
 export const isMaxed = (id, level) => level >= (UPGRADES[id].max ?? Infinity);
 
-// The player's tower in one run: its health, mana, upgrades and boons.
-export class Spire {
+// The player's tower in one run: its health, ki, upgrades and boons.
+export class Pagoda {
   constructor(permanent = {}) {
     this.permanent = { ...permanent };
     this.bought = {};
     this.boons = {};
-    this.mana = 30;
+    this.ki = 30;
     this.hp = this.stat('health');
   }
 
@@ -22,12 +22,12 @@ export class Spire {
     return id === 'range' ? Math.min(SPAWN_RADIUS - 25, value) : value;
   }
 
-  cost(id) { return Math.ceil(UPGRADES[id].mana * MANA_GROWTH ** (this.bought[id] || 0)); }
-  canBuy(id) { return this.mana >= this.cost(id) && !isMaxed(id, this.level(id)); }
+  cost(id) { return Math.ceil(UPGRADES[id].ki * KI_GROWTH ** (this.bought[id] || 0)); }
+  canBuy(id) { return this.ki >= this.cost(id) && !isMaxed(id, this.level(id)); }
 
   buy(id) {
     if (!this.canBuy(id)) return false;
-    this.mana -= this.cost(id);
+    this.ki -= this.cost(id);
     this.keepingWounds(() => { this.bought[id] = (this.bought[id] || 0) + 1; });
     return true;
   }

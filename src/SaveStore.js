@@ -1,9 +1,22 @@
-const KEY = 'haiya-save-1';
+const KEY = 'haiya-save-2';
 
-// Keeps the save in this browser. Falls back to memory where storage is blocked.
+// Version 1 was the wizard's spire theme. It holds the same data under these older names.
+const KEY_V1 = 'haiya-save-1';
+const RENAMED = {
+  sanctum: 'shrine', embers: 'jade', spire: 'pagoda', mana: 'ki', novaIn: 'bellIn', rune: 'charm',
+  goblin: 'kappa', wolf: 'kitsune', troll: 'oni', hexer: 'lantern',
+  stoneblood: 'stonelantern', quickhand: 'swiftbrush', farsight: 'tengueye',
+};
+
+export const upgradeV1 = text => text.replace(/"(\w+)"/g, (whole, word) => (Object.hasOwn(RENAMED, word) ? `"${RENAMED[word]}"` : whole));
+
+// Keeps the save in this browser. Does nothing where storage is blocked.
 export class SaveStore {
   load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; }
+    try {
+      const old = localStorage.getItem(KEY_V1);
+      return JSON.parse(localStorage.getItem(KEY) ?? (old && upgradeV1(old))) ?? {};
+    } catch { return {}; }
   }
 
   save(data) {

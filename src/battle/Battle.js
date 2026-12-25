@@ -1,7 +1,7 @@
-import { SPAWN_RADIUS, NOVA_COOLDOWN, waveEmbers, isDraftWave } from '../data.js';
+import { SPAWN_RADIUS, BELL_COOLDOWN, waveJade, isDraftWave } from '../data.js';
 import { Rng } from './Rng.js';
-import { Spire } from './Spire.js';
-import { RuneRing } from './RuneRing.js';
+import { Pagoda } from './Pagoda.js';
+import { CharmRing } from './CharmRing.js';
 import { Waves } from './Waves.js';
 import { Enemy } from './Enemy.js';
 import { Bolt } from './Bolt.js';
@@ -12,23 +12,23 @@ import { reactionOf } from './Reaction.js';
 export const STEP = 1 / 30;
 const revive = (Class, data) => Object.assign(Object.create(Class.prototype), data);
 
-// One run, from the first goblin to the fall of the spire. Knows nothing about the
+// One run, from the first kappa to the fall of the pagoda. Knows nothing about the
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
   constructor(permanent = {}, seed) {
     this.rng = new Rng(seed);
-    this.spire = new Spire(permanent);
-    this.ring = new RuneRing();
+    this.pagoda = new Pagoda(permanent);
+    this.ring = new CharmRing();
     this.waves = new Waves();
     this.enemies = [];
     this.bolts = [];
     this.draft = null;
     this.over = false;
     this.time = 0;
-    this.embers = 0;
+    this.jade = 0;
     this.nextId = 1;
     this.castIn = 0;
-    this.novaIn = 0;
+    this.bellIn = 0;
     this.stats = { kills: 0, shatter: 0, overload: 0, stasis: 0 };
     this.events = []; // one-off effects for the renderer, which empties the list
   }
@@ -38,8 +38,8 @@ export class Battle {
   static fromJSON(data) {
     const b = revive(Battle, data);
     b.rng = revive(Rng, data.rng);
-    b.spire = revive(Spire, data.spire);
-    b.ring = revive(RuneRing, data.ring);
+    b.pagoda = revive(Pagoda, data.pagoda);
+    b.ring = revive(CharmRing, data.ring);
     b.waves = revive(Waves, data.waves);
     b.enemies = data.enemies.map(e => revive(Enemy, e));
     b.bolts = data.bolts.map(x => revive(Bolt, x));
@@ -67,26 +67,26 @@ export class Battle {
     if (this.waves.tick(dt)) this.nextWave();
     if (this.draft) return;
     for (const kind of this.waves.due()) this.spawn(kind);
-    this.spire.mend(dt);
-    this.novaIn = Math.max(0, this.novaIn - dt);
+    this.pagoda.mend(dt);
+    this.bellIn = Math.max(0, this.bellIn - dt);
     this.moveEnemies(dt);
     this.cast(dt);
     this.moveBolts(dt);
     this.enemies = this.enemies.filter(e => e.alive);
-    if (this.spire.fallen) { this.over = true; this.emit({ t: 'fall' }); }
+    if (this.pagoda.fallen) { this.over = true; this.emit({ t: 'fall' }); }
   }
 
   nextWave() {
     if (this.wave > 0) {
-      this.spire.mana += this.spire.stat('tribute');
-      this.earnEmbers(waveEmbers(this.wave));
+      this.pagoda.ki += this.pagoda.stat('tribute');
+      this.earnJade(waveJade(this.wave));
       if (isDraftWave(this.wave)) this.draft = Draft.deal(this.ring, this.rng);
     }
     this.waves.begin(this.rng);
     this.emit({ t: 'wave', wave: this.wave });
   }
 
-  earnEmbers(n) { this.embers += n * this.spire.stat('tithe'); }
+  earnJade(n) { this.jade += n * this.pagoda.stat('tithe'); }
 
   spawn(kind) {
     const a = this.rng.next() * Math.PI * 2;
@@ -94,7 +94,7 @@ export class Battle {
   }
 
   moveEnemies(dt) {
-    const thorns = this.spire.stat('thorns');
+    const thorns = this.pagoda.stat('thorns');
     for (const e of this.enemies) {
       if (e.burnT > 0) {
         this.damage(e, e.burn * dt, 'burn');
@@ -102,7 +102,7 @@ export class Battle {
         if (e.burnT <= 0) e.burn = 0;
       }
       if (!e.alive || !e.advance(dt)) continue;
-      this.spire.takeHit(e.dmg);
+      this.pagoda.takeHit(e.dmg);
       this.emit({ t: 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
       if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
     }
@@ -111,10 +111,10 @@ export class Battle {
   cast(dt) {
     this.castIn -= dt;
     if (this.castIn > 0) return;
-    const target = this.closestTo(0, 0, this.spire.stat('range'));
+    const target = this.closestTo(0, 0, this.pagoda.stat('range'));
     if (!target) { this.castIn = 0; return; }
     this.bolts.push(new Bolt(this.ring.draw(), target.id));
-    this.castIn += 1 / this.spire.stat('speed');
+    this.castIn += 1 / this.pagoda.stat('speed');
   }
 
   moveBolts(dt) {
@@ -126,8 +126,8 @@ export class Battle {
   }
 
   land(bolt, foe) {
-    const crit = this.rng.next() < this.spire.stat('crit');
-    const damage = this.spire.stat('damage') * (crit ? this.spire.stat('critPow') : 1);
+    const crit = this.rng.next() < this.pagoda.stat('crit');
+    const damage = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
     const element = ELEMENTS[bolt.element];
     this.damage(foe, damage, crit ? 'crit' : 'bolt');
     element.strike(this, foe, damage, this.ring.strength(element.id));
@@ -150,18 +150,18 @@ export class Battle {
     if (how !== 'burn') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
     if (foe.alive) return;
     this.stats.kills++;
-    this.spire.mana += foe.type.mana * this.spire.stat('bounty');
-    if (foe.isBoss) this.earnEmbers(waveEmbers(this.wave) * 1.5);
+    this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty');
+    if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5);
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
   }
 
-  castNova() {
-    if (this.novaIn > 0 || this.over || this.draft) return false;
-    this.novaIn = NOVA_COOLDOWN;
-    const r = this.spire.stat('range');
-    this.emit({ t: 'nova', r });
+  castBell() {
+    if (this.bellIn > 0 || this.over || this.draft) return false;
+    this.bellIn = BELL_COOLDOWN;
+    const r = this.pagoda.stat('range');
+    this.emit({ t: 'bell', r });
     for (const e of this.foesNear(0, 0, r)) {
-      this.damage(e, this.spire.stat('damage') * 4, 'react');
+      this.damage(e, this.pagoda.stat('damage') * 4, 'react');
       e.push(e.isBoss ? 15 : 60);
     }
     return true;

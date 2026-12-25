@@ -1,12 +1,12 @@
-import { BOONS, NOVA_COOLDOWN } from '../data.js';
+import { BOONS, BELL_COOLDOWN } from '../data.js';
 import { ELEMENTS } from '../battle/Element.js';
 import { REACTIONS } from '../battle/Reaction.js';
-import { runeSvg } from './art.js';
+import { charmSvg } from './art.js';
 import { fmt } from './format.js';
 
 const $ = id => document.getElementById(id);
 
-// Everything laid over the battlefield: bars, speed, nova, and the full-stage dialogs.
+// Everything laid over the battlefield: bars, speed, bell, and the full-stage dialogs.
 export class Hud {
   constructor(game) {
     this.game = game;
@@ -16,7 +16,7 @@ export class Hud {
     $('pause').addEventListener('click', () => game.setPaused(true));
     $('resume').addEventListener('click', () => game.setPaused(false));
     $('retreat').addEventListener('click', () => game.endRun());
-    $('nova').addEventListener('click', () => game.nova());
+    $('bell').addEventListener('click', () => game.bell());
     $('options').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (b) game.chooseDraft(Number(b.dataset.i));
@@ -28,7 +28,7 @@ export class Hud {
   key(e) {
     const { game } = this;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !game.battle) return;
-    if (e.key === ' ' && !e.target.closest('button, input')) { e.preventDefault(); game.nova(); }
+    if (e.key === ' ' && !e.target.closest('button, input')) { e.preventDefault(); game.bell(); }
     if (e.key === 'p' || e.key === 'Escape') game.setPaused(!game.paused);
     if (game.battle.draft && '123'.includes(e.key)) game.chooseDraft(Number(e.key) - 1);
   }
@@ -41,40 +41,40 @@ export class Hud {
   }
 
   // last: the result of the run that just ended, if any.
-  showHome(last, sanctum) {
+  showHome(last, shrine) {
     $('homeText').textContent = last
-      ? `The spire stood until wave ${last.wave}${last.record && sanctum.runs > 1 ? ', your best yet' : ''}. You gathered ${fmt(last.embers)} embers. Spend them on upgrades that last.`
-      : sanctum.runs
-        ? `Your best is wave ${sanctum.bestWave}. Spend embers on upgrades that last, then try again.`
-        : 'Hold the spire against endless waves. When it falls, the embers you gathered make the next one stronger.';
+      ? `The pagoda stood until wave ${last.wave}${last.record && shrine.runs > 1 ? ', your best yet' : ''}. You gathered ${fmt(last.jade)} jade. Spend it on upgrades that last.`
+      : shrine.runs
+        ? `Your best is wave ${shrine.bestWave}. Spend jade on upgrades that last, then try again.`
+        : 'Hold the pagoda against endless waves. When it falls, the jade you gathered makes the next one stronger.';
   }
 
   describe({ kind, id }, ring) {
     if (kind === 'boon') return { icon: '', name: BOONS[id].name, does: BOONS[id].does };
     const el = ELEMENTS[id];
-    if (kind === 'empower') return { icon: runeSvg(id), name: `Stronger ${id}`, does: `+30% to ${id} effects and its reactions` };
+    if (kind === 'empower') return { icon: charmSvg(id), name: `Stronger ${id}`, does: `+30% to ${id} effects and its reactions` };
     const fresh = REACTIONS.find(r => r.pair.includes(id) && r.pair.some(p => p !== id && ring.count(p)));
-    return { icon: runeSvg(id), name: `${el.name} rune`, does: ring.count(id) || !fresh ? el.does : `${el.does}. ${fresh.name} with ${fresh.pair.find(p => p !== id)}` };
+    return { icon: charmSvg(id), name: `${el.name} charm`, does: ring.count(id) || !fresh ? el.does : `${el.does}. ${fresh.name} with ${fresh.pair.find(p => p !== id)}` };
   }
 
   update() {
     const { battle, paused, speed, autoDraft } = this.game;
     $('home').hidden = !!battle;
-    $('top').hidden = $('nova').hidden = !battle;
+    $('top').hidden = $('bell').hidden = !battle;
     $('paused').hidden = !battle || !paused;
     $('draft').hidden = !battle?.draft || paused;
     $('auto').checked = $('auto2').checked = autoDraft;
     if (!battle) { this.shownDraft = null; return; }
 
-    const max = battle.spire.stat('health');
+    const max = battle.pagoda.stat('health');
     $('wave').textContent = `Wave ${Math.max(1, battle.wave)}`;
     $('waveBar').style.transform = `scaleX(${battle.waves.progress})`;
-    $('hpBar').style.transform = `scaleX(${Math.max(0, battle.spire.hp / max)})`;
-    $('hpText').textContent = `${fmt(Math.ceil(battle.spire.hp))} / ${fmt(Math.ceil(max))}`;
+    $('hpBar').style.transform = `scaleX(${Math.max(0, battle.pagoda.hp / max)})`;
+    $('hpText').textContent = `${fmt(Math.ceil(battle.pagoda.hp))} / ${fmt(Math.ceil(max))}`;
     $('speed').textContent = `${speed}×`;
-    $('novaFill').style.transform = `scaleY(${1 - battle.novaIn / NOVA_COOLDOWN})`;
-    $('novaText').textContent = battle.novaIn > 0 ? Math.ceil(battle.novaIn) : 'Nova';
-    $('nova').disabled = battle.novaIn > 0;
+    $('bellFill').style.transform = `scaleY(${1 - battle.bellIn / BELL_COOLDOWN})`;
+    $('bellText').textContent = battle.bellIn > 0 ? Math.ceil(battle.bellIn) : 'Bell';
+    $('bell').disabled = battle.bellIn > 0;
 
     if (battle.draft !== this.shownDraft) {
       this.shownDraft = battle.draft;
