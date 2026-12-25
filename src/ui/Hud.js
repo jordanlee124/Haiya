@@ -1,6 +1,6 @@
 import { BOONS, BELL_COOLDOWN } from '../data.js';
 import { ELEMENTS } from '../battle/Element.js';
-import { REACTIONS } from '../battle/Reaction.js';
+import { REACTIONS } from '../battle/Link.js';
 import { charmSvg } from './art.js';
 import { fmt } from './format.js';
 
@@ -16,6 +16,7 @@ export class Hud {
     $('pause').addEventListener('click', () => game.setPaused(true));
     $('resume').addEventListener('click', () => game.setPaused(false));
     $('retreat').addEventListener('click', () => game.endRun());
+    $('sound').addEventListener('click', () => game.toggleSound());
     $('bell').addEventListener('click', () => game.bell());
     $('options').addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -43,7 +44,7 @@ export class Hud {
   // last: the result of the run that just ended, if any.
   showHome(last, shrine) {
     $('homeText').textContent = last
-      ? `The pagoda stood until wave ${last.wave}${last.record && shrine.runs > 1 ? ', your best yet' : ''}. You gathered ${fmt(last.jade)} jade. Spend it on upgrades that last.`
+      ? `The pagoda stood until wave ${last.wave}${last.record && shrine.runs > 1 ? ', your best yet' : ''}. You gathered ${fmt(last.jade)} jade.${last.relics ? ` The fallen boss left ${last.relics === 1 ? 'a relic' : `${last.relics} relics`}: +20% damage and health for good.` : ' Spend it on upgrades that last.'}`
       : shrine.runs
         ? `Your best is wave ${shrine.bestWave}. Spend jade on upgrades that last, then try again.`
         : 'Hold the pagoda against endless waves. When it falls, the jade you gathered makes the next one stronger.';
@@ -52,22 +53,25 @@ export class Hud {
   describe({ kind, id }, ring) {
     if (kind === 'boon') return { icon: '', name: BOONS[id].name, does: BOONS[id].does };
     const el = ELEMENTS[id];
-    if (kind === 'empower') return { icon: charmSvg(id), name: `Stronger ${id}`, does: `+30% to ${id} effects and its reactions` };
+    if (kind === 'empower') return { icon: charmSvg(id), name: `Stronger ${id}`, does: `+30% to ${id} effects and links` };
     const fresh = REACTIONS.find(r => r.pair.includes(id) && r.pair.some(p => p !== id && ring.count(p)));
     return { icon: charmSvg(id), name: `${el.name} charm`, does: ring.count(id) || !fresh ? el.does : `${el.does}. ${fresh.name} with ${fresh.pair.find(p => p !== id)}` };
   }
 
   update() {
-    const { battle, paused, speed, autoDraft } = this.game;
+    const { battle, paused, speed, autoDraft, sound } = this.game;
     $('home').hidden = !!battle;
     $('top').hidden = $('bell').hidden = !battle;
     $('paused').hidden = !battle || !paused;
     $('draft').hidden = !battle?.draft || paused;
+    $('sound').classList.toggle('off', sound.muted);
+    $('sound').setAttribute('aria-pressed', !sound.muted);
     $('auto').checked = $('auto2').checked = autoDraft;
     if (!battle) { this.shownDraft = null; return; }
 
     const max = battle.pagoda.stat('health');
     $('wave').textContent = `Wave ${Math.max(1, battle.wave)}`;
+    $('bossNext').hidden = !battle.waves.bossNext;
     $('waveBar').style.transform = `scaleX(${battle.waves.progress})`;
     $('hpBar').style.transform = `scaleX(${Math.max(0, battle.pagoda.hp / max)})`;
     $('hpText').textContent = `${fmt(Math.ceil(battle.pagoda.hp))} / ${fmt(Math.ceil(max))}`;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle/Battle.js';
 import { Enemy } from '../src/battle/Enemy.js';
-import { ELEMENTS } from '../src/battle/Element.js';
+import { linkOf } from '../src/battle/Link.js';
 import { Shrine } from '../src/Shrine.js';
 import { upgradeV1 } from '../src/SaveStore.js';
 
@@ -36,22 +36,50 @@ test('an undefended pagoda falls, and the run stops', () => {
   assert.equal(b.time, time);
 });
 
-test('each pair of elements sets off its own reaction and uses up the mark', () => {
-  for (const [first, second, id] of [['fire', 'frost', 'shatter'], ['storm', 'fire', 'overload'], ['frost', 'storm', 'stasis']]) {
-    const [b, foe] = withFoe();
-    b.mark(foe, ELEMENTS[first], 1);
-    assert.equal(foe.mark, first);
-    b.mark(foe, ELEMENTS[second], 1);
-    assert.equal(b.stats[id], 1, id);
-    assert.equal(foe.mark, null);
-  }
+const ringOf = (...slots) => { const { ring } = new Battle({}, 1); ring.slots = slots; return ring; };
+const ids = ring => ring.links.map(l => l?.id ?? null);
+
+test('each charm links to the one before it, going round the ring', () => {
+  assert.deepEqual(ids(ringOf('fire', 'frost', 'frost', 'storm', 'fire')), ['focus', 'shatter', 'focus', 'stasis', 'overload']);
 });
 
-test('the same element twice does not react', () => {
-  const [b, foe] = withFoe();
-  b.mark(foe, ELEMENTS.fire, 1);
-  b.mark(foe, ELEMENTS.fire, 1);
-  assert.deepEqual([b.stats.shatter, b.stats.overload, b.stats.stasis], [0, 0, 0]);
+test('links skip empty slots, and a lone charm has none', () => {
+  assert.deepEqual(ids(ringOf('fire', null, 'storm', null, null)), ['overload', null, 'overload', null, null]);
+  assert.deepEqual(ids(ringOf('fire', null, null, null, null)), [null, null, null, null, null]);
+});
+
+test('the same charms in another order make different links', () => {
+  const count = (ring, id) => ids(ring).filter(x => x === id).length;
+  assert.equal(count(ringOf('fire', 'storm', 'fire', 'storm', 'frost'), 'overload'), 3);
+  assert.equal(count(ringOf('fire', 'storm', 'storm', 'fire', 'frost'), 'shatter'), 2);
+  assert.equal(count(ringOf('storm', 'fire', 'fire', 'storm', 'frost'), 'stasis'), 2);
+});
+
+test('shatter hits big foes twice as hard and ignores a stone hide', () => {
+  const lost = kind => {
+    const [b, foe] = withFoe(kind);
+    foe.hp = foe.max = 1e6;
+    linkOf('fire', 'frost').trigger(b, foe, 100, 1);
+    return Math.round(1e6 - foe.hp);
+  };
+  assert.equal(lost('oni'), 2 * lost('kappa'));
+  assert.equal(lost('nurikabe'), lost('oni'));
+});
+
+test('a tengu cannot be frozen or slowed', () => {
+  const [, foe] = withFoe('tengu');
+  foe.freeze(5); foe.slow(5);
+  assert.ok(!foe.frozen && !foe.slowed);
+});
+
+test('passing a boss for the first time earns one lasting relic', () => {
+  const s = new Shrine(), b = new Battle({}, 1);
+  b.waves.number = 10;
+  assert.equal(s.bank(b).relics, 0);
+  b.waves.number = 11;
+  assert.equal(s.bank(b).relics, 1);
+  assert.equal(s.bank(b).relics, 0);
+  assert.ok(new Battle({}, 1, s.relics).pagoda.stat('damage') > new Battle({}, 1).pagoda.stat('damage'));
 });
 
 test('a frozen foe stands still and takes 30% more damage', () => {
@@ -67,7 +95,7 @@ test('a frozen foe stands still and takes 30% more damage', () => {
 test('bolts follow the ring order and skip empty slots', () => {
   const { ring } = new Battle({}, 1);
   ring.slots = ['fire', null, 'storm', 'frost', null];
-  assert.deepEqual([ring.draw(), ring.draw(), ring.draw(), ring.draw()], ['fire', 'storm', 'frost', 'fire']);
+  assert.deepEqual([1, 2, 3, 4].map(() => ring.draw().element), ['fire', 'storm', 'frost', 'fire']);
 });
 
 test('ki buys an upgrade once and never goes negative', () => {
@@ -97,7 +125,7 @@ test('the shrine banks a run and caps offline jade at 8 hours', () => {
   const s = new Shrine(), b = new Battle({}, 1);
   Object.assign(b, { jade: 120.9, time: 120 });
   b.waves.number = 9;
-  assert.deepEqual(s.bank(b), { jade: 120, record: true, wave: 9 });
+  assert.deepEqual(s.bank(b), { jade: 120, record: true, wave: 9, relics: 0 });
   const day = s.keepVigil(86400);
   assert.equal(day, 8 * 60 * 60 * 0.2);
   assert.equal(s.keepVigil(-50), 0);

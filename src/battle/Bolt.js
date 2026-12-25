@@ -1,8 +1,8 @@
 const SPEED = 420;
 
 export class Bolt {
-  constructor(element, targetId, x = 0, y = -34) {
-    Object.assign(this, { element, targetId, x, y, done: false });
+  constructor({ element, link }, targetId, x = 0, y = -34) {
+    Object.assign(this, { element, link, targetId, x, y, done: false });
   }
 
   // Flies at its target, or at whoever is closest if the target died first.

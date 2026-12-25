@@ -7,7 +7,7 @@ import { Enemy } from './Enemy.js';
 import { Bolt } from './Bolt.js';
 import { Draft } from './Draft.js';
 import { ELEMENTS } from './Element.js';
-import { reactionOf } from './Reaction.js';
+import { REACTIONS, linkOf } from './Link.js';
 
 export const STEP = 1 / 30;
 const revive = (Class, data) => Object.assign(Object.create(Class.prototype), data);
@@ -15,9 +15,9 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // One run, from the first kappa to the fall of the pagoda. Knows nothing about the
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
-  constructor(permanent = {}, seed) {
+  constructor(permanent = {}, seed, relics = 0) {
     this.rng = new Rng(seed);
-    this.pagoda = new Pagoda(permanent);
+    this.pagoda = new Pagoda(permanent, relics);
     this.ring = new CharmRing();
     this.waves = new Waves();
     this.enemies = [];
@@ -29,7 +29,7 @@ export class Battle {
     this.nextId = 1;
     this.castIn = 0;
     this.bellIn = 0;
-    this.stats = { kills: 0, shatter: 0, overload: 0, stasis: 0 };
+    this.stats = { kills: 0, focus: 0, shatter: 0, overload: 0, stasis: 0 };
     this.events = []; // one-off effects for the renderer, which empties the list
   }
 
@@ -127,26 +127,25 @@ export class Battle {
 
   land(bolt, foe) {
     const crit = this.rng.next() < this.pagoda.stat('crit');
-    const damage = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
-    const element = ELEMENTS[bolt.element];
+    const link = bolt.link ? this.linkFor(bolt) : null, force = link ? this.ring.force(link) : 1;
+    const base = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
+    const damage = base * (link?.boost(force) ?? 1);
     this.damage(foe, damage, crit ? 'crit' : 'bolt');
-    element.strike(this, foe, damage, this.ring.strength(element.id));
-    this.mark(foe, element, damage);
+    ELEMENTS[bolt.element].strike(this, foe, damage, this.ring.strength(bolt.element));
+    if (!link) return;
+    this.stats[link.id] = (this.stats[link.id] || 0) + 1;
+    if (link.id !== 'focus') this.emit({ t: 'react', x: foe.x, y: foe.y, id: link.id });
+    link.trigger(this, foe, damage, force);
   }
 
-  // Leaves an element's mark on a foe, or sets off a reaction with the mark already there.
-  mark(foe, element, damage) {
-    const held = foe.mark, reaction = held && reactionOf(held, element.id);
-    if (!reaction) { foe.setMark(element.id); return; }
-    foe.setMark(null);
-    this.stats[reaction.id]++;
-    this.emit({ t: 'react', x: foe.x, y: foe.y, id: reaction.id });
-    reaction.trigger(this, foe, damage, this.ring.strength(held) + this.ring.strength(element.id) - 1);
+  linkFor({ element, link }) {
+    if (link === 'focus') return linkOf(element, element);
+    return REACTIONS.find(r => r.id === link);
   }
 
   damage(foe, amount, how) {
     if (!foe.alive) return;
-    const dealt = foe.hurt(amount);
+    const dealt = foe.hurt(amount, how);
     if (how !== 'burn') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
     if (foe.alive) return;
     this.stats.kills++;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Haiya pagoda defence</title>
-<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns and giant skeletons) attack in endless waves. The player buys upgrades, orders elemental paper charms in a ring to set off reactions, and spends jade on permanent upgrades between runs. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
+<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player buys upgrades, orders elemental paper charms in a ring to choose what each bolt does, and spends jade on permanent upgrades between runs. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Potta+One&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,10 +14,11 @@
     <canvas id="field"></canvas>
 
     <div id="top">
-      <div id="waveBox"><b id="wave">Wave 1</b><i class="bar"><i id="waveBar"></i></i></div>
+      <div id="waveBox"><b id="wave">Wave 1</b> <span id="bossNext">Boss next</span><i class="bar"><i id="waveBar"></i></i></div>
       <div id="hpBox"><i class="bar"><i id="hpBar"></i></i><span id="hpText"></span></div>
       <div id="controls">
         <button id="speed" aria-label="Game speed">1×</button>
+        <button id="sound" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l6 5V4L7 9z"/><path class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="no" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 9 6 6m0-6-6 6"/></svg></button>
         <button id="pause" aria-label="Pause">Pause</button>
       </div>
     </div>

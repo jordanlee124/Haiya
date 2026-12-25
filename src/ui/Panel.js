@@ -1,8 +1,8 @@
 import { UPGRADES } from '../data.js';
 import { isMaxed } from '../battle/Pagoda.js';
 import { ELEMENTS } from '../battle/Element.js';
-import { REACTIONS } from '../battle/Reaction.js';
-import { charmSvg } from './art.js';
+import { LINK_NAMES, REACTIONS } from '../battle/Link.js';
+import { LINK_COLOURS, charmSvg } from './art.js';
 import { fmt, showStat } from './format.js';
 
 const AMOUNTS = [1, 5, Infinity];
@@ -46,6 +46,7 @@ export class Panel {
     let bought = 0;
     while (bought < AMOUNTS[this.amount] && this.shop.buy(button.dataset.id)) bought++;
     if (!bought) return;
+    this.game.sound.play('buy');
     button.classList.remove('bought'); void button.offsetWidth; button.classList.add('bought');
     if (!this.game.battle) this.game.save();
     this.update();
@@ -55,7 +56,7 @@ export class Panel {
     const { battle } = this.game;
     if (!battle) return;
     if (this.held === null) { if (battle.ring.slots[slot]) this.held = slot; }
-    else { battle.ring.swap(this.held, slot); this.held = null; }
+    else { battle.ring.swap(this.held, slot); this.held = null; this.game.sound.play('swap'); }
     this.update();
   }
 
@@ -84,22 +85,27 @@ export class Panel {
       }
       ring.slots.forEach((id, i) => {
         const b = $('ring').children[i], name = id ? `${ELEMENTS[id].name} charm` : 'Empty slot';
+        const link = ring.link(i);
         b.innerHTML = id ? charmSvg(id) : '';
-        b.setAttribute('aria-label', `Slot ${i + 1}: ${name}`);
+        b.setAttribute('aria-label', `Slot ${i + 1}: ${name}${link ? `, makes ${link.name}` : ''}`);
+        b.style.setProperty('--link', link ? LINK_COLOURS[link.id] : 'transparent');
       });
     }
     [...$('ring').children].forEach((b, i) => {
       b.classList.toggle('next', i === ring.nextSlot);
       b.classList.toggle('held', i === this.held);
     });
-    $('ringText').textContent = this.held !== null ? 'Now tap the slot to swap it with.' : this.ringHint(ring);
+    const hint = this.ringHint(ring);
+    if (hint !== this.hint) { this.hint = hint; $('ringText').innerHTML = hint; }
   }
 
   ringHint(ring) {
-    const have = id => ring.count(id) > 0;
-    const known = REACTIONS.filter(r => r.pair.every(have));
-    if (!known.length) return 'Bolts fire in this order. Mixed elements react.';
-    if (known.length === 1) return `${known[0].pair.map(p => ELEMENTS[p].name).join(' + ')}: ${known[0].does}. Tap two charms to swap them.`;
-    return `Reactions: ${known.map(r => r.name).join(', ')}. Tap two charms to swap them.`;
+    if (this.held !== null) return 'Now tap the slot to swap it with.';
+    const links = ring.links.filter(Boolean);
+    if (!links.length) return 'Each charm links to the one before it. Add another to start.';
+    const chip = id => `<b style="color:${LINK_COLOURS[id]}">${LINK_NAMES[id]}</b>`, kinds = [...new Set(links.map(l => l.id))];
+    const counts = kinds.map(id => `${chip(id)} ×${links.filter(l => l.id === id).length}`).join(', ');
+    const main = kinds.length === 1 && REACTIONS.find(r => r.id === kinds[0]);
+    return main ? `${counts}: ${main.does}.` : `${counts}. Tap two charms to swap.`;
   }
 }

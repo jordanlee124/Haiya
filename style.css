@@ -39,6 +39,10 @@ button:disabled { cursor: default; }
 #hpBar { background: var(--red); }
 #hpText { position: absolute; inset: 0; text-align: center; font: 700 14px/20px 'Zen Kaku Gothic New', sans-serif; }
 #controls { display: flex; gap: 8px; grid-column: 2; grid-row: 1; }
+#bossNext { background: var(--red); border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+#sound { padding: 0; width: 44px; display: grid; place-items: center; }
+#sound svg { width: 24px; height: 24px; }
+#sound .no, #sound.off .on { display: none; } #sound.off .no { display: block; }
 #controls button { background: #1b2350dd; }
 
 #bell {
@@ -69,12 +73,18 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--red); }
 svg.charm { width: 36px; height: 48px; flex: none; }
 
 #panel { background: var(--panel); display: flex; flex-direction: column; padding: 10px 12px 0; gap: 8px; }
-#ringBox { display: flex; align-items: center; gap: 12px; }
-#ring { display: flex; gap: 4px; flex: none; }
+#ringBox { display: flex; flex-direction: column; gap: 6px; }
+#ring { display: flex; justify-content: space-between; }
 #ring button {
   width: 44px; height: 52px; padding: 0; border-radius: 8px; background: var(--deep); border: 2px solid transparent;
-  display: grid; place-items: center;
+  display: grid; place-items: center; position: relative;
 }
+/* the link from the charm before, coloured by what it does */
+#ring button::before {
+  content: ''; position: absolute; right: calc(100% + 5px); top: 50%; width: 14px; height: 14px; margin-top: -7px;
+  border-radius: 50%; background: var(--link, transparent);
+}
+#ring { padding-left: 24px; }
 #ring button.next { border-color: var(--pink); }
 #ring button.held { border-color: #fff; background: var(--red); }
 #ring svg { width: 30px; height: 40px; }
@@ -114,8 +124,6 @@ svg.charm { width: 36px; height: 48px; flex: none; }
   #controls { grid-column: 3; }
 }
 @media (min-width: 860px) and (min-height: 521px) {
-  #ringBox { flex-direction: column; align-items: stretch; }
-  #ring { justify-content: space-between; }
   #ring button { width: 60px; height: 64px; } #ring svg { width: 39px; height: 52px; }
   #ringText { font-size: 15px; min-height: 2.7em; }
   #tabs { display: none; }
@@ -126,5 +134,4 @@ svg.charm { width: 36px; height: 48px; flex: none; }
   #ringText { display: none; }
   .over { gap: 8px; } h1 { font-size: 48px; } h2 { font-size: 28px; }
 }
-@media (max-width: 380px) { #ringText { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -1,5 +1,5 @@
 // What each charm does to a foe it hits. To add an element: write a subclass,
-// list it in ELEMENTS, and give it reactions in Reaction.js.
+// list it in ELEMENTS, and give it links in Link.js.
 class Element {
   constructor(id, name, does) { Object.assign(this, { id, name, does }); }
 
@@ -22,7 +22,6 @@ class Storm extends Element {
     for (const other of battle.foesNear(foe.x, foe.y, 75).filter(f => f !== foe).slice(0, 2)) {
       battle.emit({ t: 'arc', x: foe.x, y: foe.y, x2: other.x, y2: other.y });
       battle.damage(other, arc, 'bolt');
-      battle.mark(other, this, arc); // arcs mark and react, but never arc again
     }
   }
 }

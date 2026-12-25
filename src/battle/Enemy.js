@@ -1,14 +1,12 @@
 import { ENEMIES, TOWER_RADIUS, enemyHp, enemyDmg } from '../data.js';
 
-const MARK_SECONDS = 4;
-
 // One class for every foe. What makes a kappa a kappa is its row in ENEMIES.
 export class Enemy {
   static spawn(id, kind, wave, x, y) {
     const hp = enemyHp(wave) * ENEMIES[kind].hp;
     return Object.assign(new Enemy(), {
       id, kind, x, y, hp, max: hp, dmg: enemyDmg(wave) * ENEMIES[kind].dmg, hitIn: 0.5,
-      element: null, markT: 0, burn: 0, burnT: 0, slowT: 0, frozenT: 0,
+      burn: 0, burnT: 0, slowT: 0, frozenT: 0,
     });
   }
 
@@ -18,16 +16,15 @@ export class Enemy {
   get distance() { return Math.hypot(this.x, this.y); }
   get frozen() { return this.frozenT > 0; }
   get slowed() { return this.slowT > 0; }
-  get mark() { return this.markT > 0 ? this.element : null; }
 
-  setMark(element) { this.element = element; this.markT = element ? MARK_SECONDS : 0; }
   ignite(perSecond, seconds) { this.burn = Math.max(this.burn, perSecond); this.burnT = seconds; }
-  slow(seconds) { this.slowT = Math.max(this.slowT, seconds); }
-  freeze(seconds) { this.frozenT = Math.max(this.frozenT, seconds); }
+  slow(seconds) { if (!this.type.free) this.slowT = Math.max(this.slowT, seconds); }
+  freeze(seconds) { if (!this.type.free) this.frozenT = Math.max(this.frozenT, seconds); }
 
-  // Returns the damage dealt.
-  hurt(amount) {
-    const dealt = this.frozen ? amount * 1.3 : amount;
+  // Returns the damage dealt. Only Shatter gets through a stone hide in full.
+  hurt(amount, how) {
+    let dealt = this.frozen ? amount * 1.3 : amount;
+    if (this.type.hide && how !== 'shatter') dealt *= 1 - this.type.hide;
     this.hp -= dealt;
     return dealt;
   }
@@ -40,7 +37,6 @@ export class Enemy {
 
   // Walks towards the pagoda. Returns true on the ticks when it lands a blow.
   advance(dt) {
-    this.markT -= dt;
     this.slowT -= dt;
     if (this.frozen) { this.frozenT -= dt; return false; }
     const gap = this.distance - (TOWER_RADIUS + this.type.size + this.type.reach);

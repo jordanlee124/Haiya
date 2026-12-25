@@ -9,17 +9,17 @@ const WEIGHT = { damage: 1, speed: 1.2, crit: 2, critPow: 2.2, range: 2.5, healt
 export class Bot {
   // Buys whatever is cheapest once weighted by usefulness. Works on a Pagoda or a Shrine.
   shop(shop) {
-    const [id] = Object.keys(UPGRADES).sort((a, b) => shop.cost(a) * WEIGHT[a] - shop.cost(b) * WEIGHT[b]);
+    const [id] = Object.keys(UPGRADES).filter(x => !shop.maxed(x)).sort((a, b) => shop.cost(a) * WEIGHT[a] - shop.cost(b) * WEIGHT[b]);
     return shop.buy(id);
   }
 
-  play(permanent, seed, fixedRing) {
-    const battle = new Battle(permanent, seed);
-    if (fixedRing) battle.ring.slots = [...fixedRing];
-    for (let tick = 1; !battle.over && battle.time < 7200; tick++) {
+  play(permanent, { seed, relics = 0, ring, maxWave = 400 } = {}) {
+    const battle = new Battle(permanent, seed, relics);
+    if (ring) battle.ring.slots = [...ring];
+    for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
       battle.events.length = 0;
-      if (battle.draft) { if (fixedRing) battle.draft = null; else battle.autoDraft(); }
+      if (battle.draft) { if (ring) battle.draft = null; else battle.autoDraft(); }
       if (tick % 15) continue;
       if (battle.enemies.length > 8) battle.castBell();
       this.shop(battle.pagoda);
@@ -28,28 +28,33 @@ export class Bot {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const bot = new Bot(), shrine = new Shrine(), runs = Number(process.argv[2]) || 25;
+function campaign(bot, runs) {
+  const shrine = new Shrine();
   let total = 0;
-  console.log('run  wave  minutes  jade  shatter/overload/stasis');
+  console.log('run  wave  relics  minutes    jade  hours so far');
   for (let r = 1; r <= runs; r++) {
-    const b = bot.play(shrine.levels, r * 101), { shatter, overload, stasis } = b.stats;
-    total += b.time / 60;
+    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics }), minutes = b.time / 60;
     const { jade } = shrine.bank(b);
+    total += minutes;
     while (bot.shop(shrine));
-    console.log(String(r).padStart(3), String(b.wave).padStart(5), (b.time / 60).toFixed(1).padStart(8), String(jade).padStart(7), `  ${shatter}/${overload}/${stasis}`);
+    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8));
   }
-  console.log(`total ${total.toFixed(0)} min at 1x speed\n\nSame pagoda, fixed rings, average wave over 20 seeds:`);
-  const rings = {
-    'fire only': 'fire fire fire fire fire',
-    'fire and storm, alternating': 'fire storm fire storm frost',
-    'same charms, grouped': 'fire fire storm storm frost',
-    'fire and frost, alternating': 'fire frost fire frost storm',
-    'frost and storm, alternating': 'frost storm frost storm fire',
-  };
-  for (const [name, ring] of Object.entries(rings)) {
+}
+
+// The same five charms in every order that differs, from the same starting pagoda.
+function orders(bot, title, setup, rings) {
+  console.log(`\n${title}, average wave over 12 seeds:`);
+  for (const ring of rings) {
     let waves = 0;
-    for (let k = 0; k < 20; k++) waves += bot.play({ damage: 10, health: 10, speed: 5 }, 7 + k * 13, ring.split(' ')).wave;
-    console.log(name.padEnd(30), (waves / 20).toFixed(1));
+    for (let k = 0; k < 12; k++) waves += bot.play(setup.levels, { seed: 7 + k * 13, relics: setup.relics, ring: ring.split(' ') }).wave;
+    console.log(' ', ring.padEnd(32), (waves / 12).toFixed(1));
   }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const bot = new Bot();
+  campaign(bot, Number(process.argv[2]) || 40);
+  const rings = ['fire storm fire storm frost', 'fire fire storm storm frost', 'fire storm storm fire frost', 'storm fire fire storm frost', 'fire fire fire fire fire'];
+  orders(bot, 'Early', { levels: { damage: 10, health: 10, speed: 5 }, relics: 0 }, rings);
+  orders(bot, 'Later', { levels: { damage: 25, health: 25, speed: 15, range: 10, crit: 10 }, relics: 2 }, rings);
 }

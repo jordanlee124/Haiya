@@ -1,14 +1,17 @@
 import { ENEMIES, SPAWN_RADIUS, RING_SLOTS } from '../data.js';
 import { Rng } from '../battle/Rng.js';
-import { REACTIONS } from '../battle/Reaction.js';
-import { COLOURS, SPRITES, drawCharm, drawPagoda, drawPond, drawStoneLantern, drawTorii, drawTree } from './art.js';
+import { LINK_NAMES } from '../battle/Link.js';
+import { COLOURS, LINK_COLOURS, SPRITES, drawCharm, drawPagoda, drawPond, drawStoneLantern, drawTorii, drawTree } from './art.js';
 import { fmt } from './format.js';
 
-const REACTION_COLOUR = { shatter: '#e6faff', overload: '#ff9d4d', stasis: '#8fdcf5' };
 const VIEW = 285; // world units from the pagoda to the nearest screen edge
 const MAX_EFFECTS = 90;
 const PETALS = 22;
 const TAU = Math.PI * 2;
+const STONE_LANTERNS = [[-104, 60], [-52, 112], [118, -62]];
+const SKIES = [ // colour and strength of the light laid over the clearing, changing every 15 waves
+  ['#ff9a4d', 0], ['#ff7a4d', 0.22], ['#1b2350', 0.5],
+];
 
 // Draws a Battle. Reads its state and empties its event list, and never changes the rules.
 export class Renderer {
@@ -112,9 +115,7 @@ export class Renderer {
     const put = (draw, x, y, size) => { c.save(); c.translate(x, y); c.scale(size, size); draw(c); c.restore(); };
     put(drawPond, 188, -92, 0.95);
     put(drawTorii, -176, 172, 1.05);
-    put(drawStoneLantern, -104, 60, 1);
-    put(drawStoneLantern, -52, 112, 1);
-    put(drawStoneLantern, 118, -62, 1);
+    for (const [x, y] of STONE_LANTERNS) put(drawStoneLantern, x, y, 1);
   }
 
   // Each foe is drawn once in normal colours and once in white, for the hit flash.
@@ -159,7 +160,9 @@ export class Renderer {
     if (battle) this.absorb(battle.events); else this.effects = [];
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.ground, 0, 0);
+    this.drawSky(battle?.wave ?? 1, dt);
     this.toWorld(c);
+    if (this.night > 0.3) this.drawGlow();
     this.shake = Math.max(0, this.shake - dt * 25);
     if (this.shake && !this.calm.matches) c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     if (battle) this.drawRange(battle.pagoda.stat('range'));
@@ -182,6 +185,24 @@ export class Renderer {
       p.y += p.speed * dt; p.x += p.speed * 0.6 * dt; p.sway += dt * 2;
       if (p.y > 1.05) { p.y = -0.05; p.x = Math.random() * 1.1 - 0.2; }
       c.beginPath(); c.ellipse(p.x * this.w + Math.sin(p.sway) * 9, p.y * this.h, 4.5, 2.5, p.sway, 0, TAU); c.fill();
+    }
+  }
+
+  drawSky(wave, dt) {
+    const c = this.c, [colour, strength] = SKIES[Math.floor(Math.max(0, wave - 1) / 15) % SKIES.length];
+    if (colour !== this.sky) { this.sky = colour; this.night = 0; }
+    this.night += (strength - this.night) * Math.min(1, dt);
+    if (this.night < 0.01) return;
+    c.globalAlpha = this.night; c.fillStyle = colour;
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    c.globalAlpha = 1;
+  }
+
+  drawGlow() {
+    const c = this.c;
+    c.fillStyle = '#ffd98a2e';
+    for (const [x, y] of [...STONE_LANTERNS, [0, 0]]) for (const r of x ? [16, 32] : [75, 105]) {
+      c.beginPath(); c.arc(x, y - (x ? 22 : 14), r, 0, TAU); c.fill();
     }
   }
 
@@ -220,7 +241,6 @@ export class Renderer {
       c.beginPath(); c.roundRect(e.x - size * 1.1, e.y - size * 1.9, size * 2.2, size * 2.8, 5); c.fill(); c.stroke();
     }
     const top = e.y - size * 2.3;
-    if (e.mark) drawCharm(c, e.mark, e.x, top - 10, 15);
     if (e.hp < e.max) {
       const w = Math.max(20, size * 1.8);
       c.fillStyle = '#1d2147aa'; c.fillRect(e.x - w / 2, top, w, 3.5);
@@ -230,7 +250,7 @@ export class Renderer {
 
   drawBolt(b) {
     const c = this.c;
-    c.fillStyle = COLOURS[b.element] + '66'; c.beginPath(); c.arc(b.x, b.y, 8, 0, TAU); c.fill();
+    c.fillStyle = b.link ? LINK_COLOURS[b.link] : COLOURS[b.element] + '66'; c.beginPath(); c.arc(b.x, b.y, b.link ? 7 : 8, 0, TAU); c.fill();
     c.fillStyle = COLOURS[b.element]; c.beginPath(); c.arc(b.x, b.y, 4.5, 0, TAU); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(b.x, b.y, 2, 0, TAU); c.fill();
   }
@@ -272,11 +292,11 @@ export class Renderer {
 
   fx_react(c, f, p) {
     const r = f.id === 'overload' ? 65 : 26;
-    c.strokeStyle = REACTION_COLOUR[f.id]; c.lineWidth = 5 * (1 - p) + 1;
+    c.strokeStyle = LINK_COLOURS[f.id]; c.lineWidth = 5 * (1 - p) + 1;
     c.beginPath(); c.arc(f.x, f.y, r * Math.min(1, p * 2.5), 0, TAU); c.stroke();
     c.font = '900 14px "Zen Kaku Gothic New", sans-serif';
-    c.fillStyle = REACTION_COLOUR[f.id]; c.strokeStyle = '#1d2147'; c.lineWidth = 3.5; c.lineJoin = 'round';
-    const name = REACTIONS.find(x => x.id === f.id).name;
+    c.fillStyle = LINK_COLOURS[f.id]; c.strokeStyle = '#1d2147'; c.lineWidth = 3.5; c.lineJoin = 'round';
+    const name = LINK_NAMES[f.id];
     c.strokeText(name, f.x, f.y - 36 - p * 14); c.fillText(name, f.x, f.y - 36 - p * 14);
   }
 

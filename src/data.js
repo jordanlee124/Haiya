@@ -35,15 +35,23 @@ export const BOONS = {
   tithe:        { name: 'Lucky cat',     stat: 'tithe',  each: 0.2,  does: '+20% jade this run' },
 };
 
+// Each boss passed for the first time leaves a relic that multiplies these for good.
+export const RELIC = { damage: 1.2, health: 1.2, tithe: 1.15 };
+export const relicsFor = bestWave => Math.max(0, Math.floor((bestWave - 1) / BOSS_EVERY));
+
+// big: Shatter hits it twice as hard. hide: share of other damage it ignores.
+// free: cannot be slowed or frozen. from: first wave it appears in.
 export const ENEMIES = {
-  kappa:   { hp: 1,    dmg: 1,   speed: 26, size: 11, ki: 2.2, reach: 0,  from: 1 },
-  kitsune: { hp: 0.6,  dmg: 0.8, speed: 52, size: 12, ki: 2.4, reach: 0,  from: 3 },
-  oni:     { hp: 4.5,  dmg: 2.5, speed: 15, size: 18, ki: 6,   reach: 0,  from: 5 },
-  lantern: { hp: 1.2,  dmg: 1.2, speed: 24, size: 12, ki: 4,   reach: 85, from: 7 },
-  boss:    { hp: 22,   dmg: 6,   speed: 12, size: 30, ki: 40,  reach: 0,  from: 10 },
+  kappa:    { hp: 1,    dmg: 1,   speed: 26, size: 11, ki: 2.2, reach: 0,  from: 1 },
+  kitsune:  { hp: 0.6,  dmg: 0.8, speed: 52, size: 12, ki: 2.4, reach: 0,  from: 3 },
+  oni:      { hp: 4.5,  dmg: 2.5, speed: 15, size: 18, ki: 6,   reach: 0,  from: 5, big: true },
+  lantern:  { hp: 1.2,  dmg: 1.2, speed: 24, size: 12, ki: 4,   reach: 85, from: 7 },
+  tengu:    { hp: 1.6,  dmg: 1.6, speed: 40, size: 14, ki: 5,   reach: 0,  from: 16, free: true },
+  nurikabe: { hp: 4,    dmg: 3,   speed: 11, size: 20, ki: 9,   reach: 0,  from: 26, big: true, hide: 0.5 },
+  boss:     { hp: 22,   dmg: 6,   speed: 12, size: 30, ki: 40,  reach: 0,  from: 10, big: true },
 };
-export const enemyHp = w => 9 * 1.115 ** (w - 1) * (1 + 0.06 * (w - 1));
+export const enemyHp = w => 11 * 1.12 ** (w - 1) * (1 + 0.06 * (w - 1));
 export const enemyDmg = w => 3 * 1.085 ** (w - 1) * (1 + 0.04 * (w - 1));
 export const enemyCount = w => Math.min(34, Math.floor(8 + w * 0.8));
-export const waveJade = w => 2 + 0.55 * w ** 1.15;
+export const waveJade = w => (2 + 0.55 * w ** 1.15) * 1.02 ** Math.max(0, w - 20);
 export const isDraftWave = w => w % 4 === 2; // a choice after waves 2, 6, 10...

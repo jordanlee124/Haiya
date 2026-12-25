@@ -2,6 +2,7 @@ import { Battle, STEP } from './battle/Battle.js';
 import { Shrine } from './Shrine.js';
 import { SaveStore } from './SaveStore.js';
 import { Renderer } from './ui/Renderer.js';
+import { Sound } from './ui/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Panel } from './ui/Panel.js';
 import { fmt } from './ui/format.js';
@@ -25,6 +26,7 @@ export class Game {
     this.sinceSave = 0;
     this.sinceUi = 0;
 
+    this.sound = new Sound(!!saved.muted);
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(this);
     this.panel = new Panel(this);
@@ -33,9 +35,10 @@ export class Game {
     this.refresh();
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { this.leftAt = Date.now(); this.save(); }
-      else { this.returnFrom(this.leftAt); this.last = undefined; }
+      if (document.hidden) { this.leftAt = Date.now(); this.save(); this.sound.sleep(); }
+      else { this.returnFrom(this.leftAt); this.last = undefined; if (this.sound.audio) this.sound.wake(); }
     });
+    for (const type of ['click', 'keydown']) addEventListener(type, () => this.sound.wake(), true);
     addEventListener('pagehide', () => this.save());
     requestAnimationFrame(t => this.frame(t));
   }
@@ -44,6 +47,7 @@ export class Game {
     const dt = Math.min(0.1, (now - (this.last ?? now)) / 1000);
     this.last = now;
     this.advance(dt);
+    if (this.battle && !this.paused) { this.sound.hear(this.battle.events); this.sound.music(); }
     this.renderer.draw(this.battle, this.paused ? 0 : dt);
     this.sinceUi += dt;
     if (this.sinceUi > 0.1) { this.sinceUi = 0; this.refresh(); }
@@ -66,7 +70,7 @@ export class Game {
   refresh() { this.hud.update(); this.panel.update(); }
 
   begin() {
-    this.battle = new Battle(this.shrine.levels);
+    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -74,6 +78,7 @@ export class Game {
   }
 
   endRun() {
+    this.sound.play('fall');
     const result = this.shrine.bank(this.battle);
     this.battle = null;
     this.paused = false;
@@ -96,12 +101,14 @@ export class Game {
     if (on && this.battle?.draft && !this.paused) this.battle.autoDraft();
     this.refresh();
   }
-  chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.refresh(); } }
+  chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.sound.play('gift'); this.refresh(); } }
   bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
+
+  toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
 
   save() {
     this.sinceSave = 0;
     const { shrine, battle, speed, autoDraft } = this;
-    this.store.save({ shrine, battle, speed, autoDraft, at: Date.now() });
+    this.store.save({ shrine, battle, speed, autoDraft, muted: this.sound.muted, at: Date.now() });
   }
 }
