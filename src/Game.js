@@ -1,13 +1,15 @@
 import { Battle, STEP } from './battle/Battle.js';
 import { Shrine } from './Shrine.js';
+import { Research } from './Research.js';
 import { SaveStore } from './SaveStore.js';
 import { Renderer } from './ui/Renderer.js';
 import { Sound } from './ui/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Panel } from './ui/Panel.js';
+import { ScrollShrine } from './ui/ScrollShrine.js';
 import { fmt } from './ui/format.js';
 
-const SPEEDS = [1, 2, 3];
+const SPEEDS = [1, 2, 3, 4, 5]; // 4 and 5 are earned in the scroll shrine
 const SAVE_EVERY = 5;       // seconds
 const AWAY_AFTER = 60;      // seconds away before the vigil pays out
 
@@ -17,9 +19,10 @@ export class Game {
     this.store = new SaveStore();
     const saved = this.store.load();
     this.shrine = new Shrine(saved.shrine);
+    this.research = new Research(saved.research);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
-    this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
+    this.speed = this.speeds.includes(saved.speed) ? saved.speed : 1;
     this.autoDraft = !!saved.autoDraft;
     this.paused = !!this.battle;
     this.owed = 0;       // simulated seconds not yet stepped
@@ -30,6 +33,7 @@ export class Game {
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(this);
     this.panel = new Panel(this);
+    this.scrolls = new ScrollShrine(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
@@ -67,10 +71,12 @@ export class Game {
     }
   }
 
-  refresh() { this.hud.update(); this.panel.update(); }
+  refresh() { this.hud.update(); this.panel.update(); this.scrolls.update(); }
+
+  get speeds() { return SPEEDS.filter(s => s <= this.research.value('hourglass')); }
 
   begin() {
-    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics);
+    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics, this.research.levels);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -95,7 +101,7 @@ export class Game {
   }
 
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
-  cycleSpeed() { this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); }
+  cycleSpeed() { this.speed = this.speeds[(this.speeds.indexOf(this.speed) + 1) % this.speeds.length]; this.refresh(); }
   setAutoDraft(on) {
     this.autoDraft = on;
     if (on && this.battle?.draft && !this.paused) this.battle.autoDraft();
@@ -108,7 +114,7 @@ export class Game {
 
   save() {
     this.sinceSave = 0;
-    const { shrine, battle, speed, autoDraft } = this;
-    this.store.save({ shrine, battle, speed, autoDraft, muted: this.sound.muted, at: Date.now() });
+    const { shrine, research, battle, speed, autoDraft } = this;
+    this.store.save({ shrine, research, battle, speed, autoDraft, muted: this.sound.muted, at: Date.now() });
   }
 }

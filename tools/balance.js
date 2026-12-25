@@ -1,8 +1,9 @@
 // Plays a series of runs with a simple bot and prints how progress feels.
 // Usage: npm run balance [-- runs]
-import { UPGRADES } from '../src/data.js';
+import { UPGRADES, RESEARCH } from '../src/data.js';
 import { Battle } from '../src/battle/Battle.js';
 import { Shrine } from '../src/Shrine.js';
+import { Research } from '../src/Research.js';
 
 const WEIGHT = { damage: 1, speed: 1.2, crit: 2, critPow: 2.2, range: 2.5, health: 1.1, regen: 1.6, armour: 1.6, thorns: 2.5, bounty: 1.7, tribute: 1.7, tithe: 2.5 };
 
@@ -13,8 +14,14 @@ export class Bot {
     return shop.buy(id);
   }
 
-  play(permanent, { seed, relics = 0, ring, maxWave = 400 } = {}) {
-    const battle = new Battle(permanent, seed, relics);
+  // Starts whichever study is quickest, for as many scribes as are free.
+  studyNext(research, shrine, now) {
+    const ids = Object.keys(RESEARCH).filter(id => research.canStart(id, shrine)).sort((a, b) => research.duration(a) - research.duration(b));
+    return ids.length > 0 && research.start(ids[0], shrine, now);
+  }
+
+  play(permanent, { seed, relics = 0, research, ring, maxWave = 400 } = {}) {
+    const battle = new Battle(permanent, seed, relics, research);
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
@@ -28,16 +35,20 @@ export class Bot {
   }
 }
 
+// Studies here only run while the bot plays. A person's also run between sessions.
 function campaign(bot, runs) {
-  const shrine = new Shrine();
+  const shrine = new Shrine(), research = new Research();
   let total = 0;
-  console.log('run  wave  relics  minutes    jade  hours so far');
+  console.log('run  wave  relics  minutes    jade  hours so far  studies');
   for (let r = 1; r <= runs; r++) {
-    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics }), minutes = b.time / 60;
+    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics, research: research.levels }), minutes = b.time / 60;
     const { jade } = shrine.bank(b);
     total += minutes;
+    const now = total * 60000;
+    research.settle(now);
+    while (bot.studyNext(research, shrine, now));
     while (bot.shop(shrine));
-    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8));
+    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8), String(Object.values(research.levels).reduce((a, b) => a + b, 0)).padStart(12));
   }
 }
 

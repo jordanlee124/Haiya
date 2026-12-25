@@ -1,4 +1,4 @@
-import { BOONS, BELL_COOLDOWN } from '../data.js';
+import { BOONS } from '../data.js';
 import { ELEMENTS } from '../battle/Element.js';
 import { REACTIONS } from '../battle/Link.js';
 import { charmSvg } from './art.js';
@@ -76,7 +76,7 @@ export class Hud {
     $('hpBar').style.transform = `scaleX(${Math.max(0, battle.pagoda.hp / max)})`;
     $('hpText').textContent = `${fmt(Math.ceil(battle.pagoda.hp))} / ${fmt(Math.ceil(max))}`;
     $('speed').textContent = `${speed}×`;
-    $('bellFill').style.transform = `scaleY(${1 - battle.bellIn / BELL_COOLDOWN})`;
+    $('bellFill').style.transform = `scaleY(${1 - battle.bellIn / battle.pagoda.lore('bell')})`;
     $('bellText').textContent = battle.bellIn > 0 ? Math.ceil(battle.bellIn) : 'Bell';
     $('bell').disabled = battle.bellIn > 0;
 
