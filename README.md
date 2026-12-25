@@ -4,6 +4,8 @@ A Japanese fantasy idle tower defence game for phone and PC browsers. One pagoda
 
 The twist is the **charm ring**: bolts take their element from five slots in order, and each charm links to the one before it. Two different elements make a reaction, two the same make a stronger bolt, so rearranging the same charms changes what your pagoda is good at.
 
+**Guardian spirits** answer to that order. Each of the four is charged by one link (Byakko by Shatter, Suzaku by Overload, Genbu by Stasis, Seiryu by Focus), so the ring you build also decides who you can summon, and how often.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -21,9 +23,11 @@ npm run balance  # a bot plays 40 runs, then compares charm orders
 | `src/data.js` | Every number to tune: upgrades, enemies, boons, wave scaling |
 | `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Pagoda`, `CharmRing`, `Waves`, `Enemy` and `Bolt` objects |
 | `src/battle/Element.js`, `Link.js` | One small subclass per element and per link between charms |
+| `src/battle/Spirit.js`, `SpiritCircle.js` | What each guardian does, and how a run charges and summons them |
 | `src/Shrine.js` | What lasts between runs: jade, permanent upgrades and boss relics |
+| `src/SpiritGrove.js` | Which guardians are awake, their levels and prices |
 | `src/Game.js` | The clock, saving, and moving between runs |
-| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code) |
+| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code), `SpiritHud`, `SpiritPanel` and `SpiritView` for the guardians |
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 

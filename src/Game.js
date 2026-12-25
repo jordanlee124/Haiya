@@ -1,10 +1,14 @@
 import { Battle, STEP } from './battle/Battle.js';
+import { SpiritCircle } from './battle/SpiritCircle.js';
 import { Shrine } from './Shrine.js';
+import { SpiritGrove } from './SpiritGrove.js';
 import { SaveStore } from './SaveStore.js';
 import { Renderer } from './ui/Renderer.js';
 import { Sound } from './ui/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Panel } from './ui/Panel.js';
+import { SpiritHud } from './ui/SpiritHud.js';
+import { SpiritPanel } from './ui/SpiritPanel.js';
 import { fmt } from './ui/format.js';
 
 const SPEEDS = [1, 2, 3];
@@ -17,6 +21,7 @@ export class Game {
     this.store = new SaveStore();
     const saved = this.store.load();
     this.shrine = new Shrine(saved.shrine);
+    this.grove = new SpiritGrove(this.shrine, saved.spirits);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
@@ -30,6 +35,8 @@ export class Game {
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(this);
     this.panel = new Panel(this);
+    this.spiritHud = new SpiritHud(this);
+    this.spiritPanel = new SpiritPanel(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
@@ -63,14 +70,16 @@ export class Game {
       this.owed -= STEP;
       this.battle.step();
       if (this.battle.draft && this.autoDraft) this.battle.autoDraft();
+      if (this.grove.auto) this.battle.spirits.autoSummon(this.battle);
       if (this.battle.over) { this.endRun(); return; }
     }
   }
 
-  refresh() { this.hud.update(); this.panel.update(); }
+  refresh() { for (const part of [this.hud, this.panel, this.spiritHud, this.spiritPanel]) part.update(); }
 
   begin() {
     this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics);
+    this.battle.spirits = new SpiritCircle(this.grove.levels);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -104,11 +113,18 @@ export class Game {
   chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.sound.play('gift'); this.refresh(); } }
   bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
 
+  summon(id) {
+    const came = !this.paused && !!this.battle?.spirits.summon(id, this.battle);
+    if (came) this.refresh();
+    return came;
+  }
+  setAutoSpirits(on) { this.grove.auto = on; this.save(); this.refresh(); }
+
   toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
 
   save() {
     this.sinceSave = 0;
     const { shrine, battle, speed, autoDraft } = this;
-    this.store.save({ shrine, battle, speed, autoDraft, muted: this.sound.muted, at: Date.now() });
+    this.store.save({ shrine, battle, speed, autoDraft, spirits: this.grove, muted: this.sound.muted, at: Date.now() });
   }
 }

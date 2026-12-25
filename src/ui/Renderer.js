@@ -1,7 +1,9 @@
 import { ENEMIES, SPAWN_RADIUS, RING_SLOTS } from '../data.js';
 import { Rng } from '../battle/Rng.js';
+import { SPIRITS } from '../battle/Spirit.js';
 import { LINK_NAMES } from '../battle/Link.js';
 import { COLOURS, LINK_COLOURS, SPRITES, drawCharm, drawPagoda, drawPond, drawStoneLantern, drawTorii, drawTree } from './art.js';
+import { SpiritView } from './SpiritView.js';
 import { fmt } from './format.js';
 
 const VIEW = 285; // world units from the pagoda to the nearest screen edge
@@ -19,6 +21,7 @@ export class Renderer {
     this.canvas = canvas;
     this.c = canvas.getContext('2d');
     this.effects = [];
+    this.spirits = new SpiritView();
     this.shake = 0;
     this.time = 0;
     this.petals = Array.from({ length: PETALS }, () => ({ x: Math.random(), y: Math.random(), speed: 0.03 + Math.random() * 0.04, sway: Math.random() * TAU }));
@@ -145,6 +148,10 @@ export class Renderer {
       if (e.t === 'die') this.add({ ...e, life: 0.45 });
       if (e.t === 'arc') this.add({ ...e, life: 0.16 });
       if (e.t === 'react') this.add({ ...e, life: 0.7 });
+      if (e.t === 'pounce') this.add({ ...e, life: 0.35 });
+      if (e.t === 'wingbeat') this.add({ ...e, life: 0.6 });
+      if (e.t === 'blocked') this.add({ ...e, life: 0.25 });
+      if (e.t === 'summon') { this.add({ ...e, life: 1.3 }); this.shake = 6; }
       if (e.t === 'bell') { this.add({ ...e, life: 0.6 }); this.shake = 7; }
       if (e.t === 'struck') { this.add({ ...e, life: 0.2 }); this.shake = Math.max(this.shake, 2.5); }
       if (e.t === 'fall') { this.effects = []; this.shake = 12; }
@@ -169,9 +176,12 @@ export class Renderer {
 
     const foes = battle ? [...battle.enemies].sort((a, b) => a.y - b.y) : [];
     for (const e of foes) if (e.y < 0) this.drawEnemy(e);
+    this.spirits.update(battle, dt, this.calm.matches);
+    this.spirits.draw(c, true);
     c.save(); c.scale(0.95, 0.95); drawPagoda(c); c.restore();
     this.drawRing(battle);
     for (const e of foes) if (e.y >= 0) this.drawEnemy(e);
+    this.spirits.draw(c, false);
     if (battle) for (const b of battle.bolts) this.drawBolt(b);
     this.drawEffects(dt);
     if (!this.calm.matches) this.drawPetals(dt);
@@ -303,6 +313,30 @@ export class Renderer {
   fx_bell(c, f, p) {
     c.strokeStyle = '#ffe9b8'; c.lineWidth = 16 * (1 - p) + 2;
     c.beginPath(); c.arc(0, 0, f.r * p, 0, TAU); c.stroke();
+  }
+
+  fx_pounce(c, f, p) {
+    c.strokeStyle = '#fff'; c.lineWidth = 5 * (1 - p) + 1; c.lineCap = 'round';
+    for (const k of [-11, 0, 11]) { c.beginPath(); c.moveTo(f.x + k + 14, f.y - 34); c.quadraticCurveTo(f.x + k + 6, f.y - 8, f.x + k - 14, f.y + 14); c.stroke(); }
+  }
+
+  fx_wingbeat(c, f, p) {
+    c.strokeStyle = '#ff7a3a'; c.lineWidth = 22 * (1 - p) + 2;
+    c.beginPath(); c.arc(0, 0, 40 + (f.r - 40) * p, 0, TAU); c.stroke();
+    c.strokeStyle = '#ffd36a'; c.lineWidth = 6 * (1 - p) + 1; c.stroke();
+  }
+
+  fx_blocked(c, f) {
+    const a = Math.atan2(f.y + 22, f.x);
+    c.strokeStyle = '#fff'; c.lineWidth = 7;
+    c.beginPath(); c.arc(0, -22, 88, a - 0.2, a + 0.2); c.stroke();
+  }
+
+  fx_summon(c, f, p) {
+    c.font = '400 34px "Potta One", serif';
+    c.fillStyle = '#fff8f0'; c.strokeStyle = '#1b2350'; c.lineWidth = 7; c.lineJoin = 'round';
+    const y = -125 - p * 12;
+    c.strokeText(SPIRITS[f.id].name, 0, y); c.fillText(SPIRITS[f.id].name, 0, y);
   }
 
   fx_struck(c, f) {

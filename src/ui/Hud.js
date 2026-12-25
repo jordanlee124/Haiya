@@ -31,7 +31,9 @@ export class Hud {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !game.battle) return;
     if (e.key === ' ' && !e.target.closest('button, input')) { e.preventDefault(); game.bell(); }
     if (e.key === 'p' || e.key === 'Escape') game.setPaused(!game.paused);
-    if (game.battle.draft && '123'.includes(e.key)) game.chooseDraft(Number(e.key) - 1);
+    if (!'1234'.includes(e.key)) return;
+    if (game.battle.draft) game.chooseDraft(Number(e.key) - 1);
+    else game.spiritHud.tap(game.battle.spirits.awake[Number(e.key) - 1]);
   }
 
   toast(text) {

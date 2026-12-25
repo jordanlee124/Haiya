@@ -7,6 +7,7 @@ import { Enemy } from './Enemy.js';
 import { Bolt } from './Bolt.js';
 import { Draft } from './Draft.js';
 import { ELEMENTS } from './Element.js';
+import { SpiritCircle } from './SpiritCircle.js';
 import { REACTIONS, linkOf } from './Link.js';
 
 export const STEP = 1 / 30;
@@ -20,6 +21,7 @@ export class Battle {
     this.pagoda = new Pagoda(permanent, relics);
     this.ring = new CharmRing();
     this.waves = new Waves();
+    this.spirits = new SpiritCircle();
     this.enemies = [];
     this.bolts = [];
     this.draft = null;
@@ -41,6 +43,7 @@ export class Battle {
     b.pagoda = revive(Pagoda, data.pagoda);
     b.ring = revive(CharmRing, data.ring);
     b.waves = revive(Waves, data.waves);
+    b.spirits = SpiritCircle.fromJSON(data.spirits);
     b.enemies = data.enemies.map(e => revive(Enemy, e));
     b.bolts = data.bolts.map(x => revive(Bolt, x));
     b.draft = data.draft && revive(Draft, data.draft);
@@ -69,6 +72,7 @@ export class Battle {
     for (const kind of this.waves.due()) this.spawn(kind);
     this.pagoda.mend(dt);
     this.bellIn = Math.max(0, this.bellIn - dt);
+    this.spirits.tick(this, dt);
     this.moveEnemies(dt);
     this.cast(dt);
     this.moveBolts(dt);
@@ -102,8 +106,9 @@ export class Battle {
         if (e.burnT <= 0) e.burn = 0;
       }
       if (!e.alive || !e.advance(dt)) continue;
-      this.pagoda.takeHit(e.dmg);
-      this.emit({ t: 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
+      const blocked = this.spirits.here('genbu');
+      if (!blocked) this.pagoda.takeHit(e.dmg);
+      this.emit({ t: blocked ? 'blocked' : 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
       if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
     }
   }
@@ -114,7 +119,7 @@ export class Battle {
     const target = this.closestTo(0, 0, this.pagoda.stat('range'));
     if (!target) { this.castIn = 0; return; }
     this.bolts.push(new Bolt(this.ring.draw(), target.id));
-    this.castIn += 1 / this.pagoda.stat('speed');
+    this.castIn += 1 / (this.pagoda.stat('speed') * (this.spirits.here('seiryu') ? 2 : 1));
   }
 
   moveBolts(dt) {
@@ -134,6 +139,7 @@ export class Battle {
     ELEMENTS[bolt.element].strike(this, foe, damage, this.ring.strength(bolt.element));
     if (!link) return;
     this.stats[link.id] = (this.stats[link.id] || 0) + 1;
+    this.spirits.charge(link.id, 1 / this.pagoda.stat('speed'));
     if (link.id !== 'focus') this.emit({ t: 'react', x: foe.x, y: foe.y, id: link.id });
     link.trigger(this, foe, damage, force);
   }
