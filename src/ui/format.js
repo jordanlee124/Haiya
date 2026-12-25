@@ -8,6 +8,12 @@ export function fmt(n) {
   return (u && n < 100 ? n.toFixed(1) : Math.floor(n)) + UNITS[u];
 }
 
+export function fmtTime(seconds) {
+  const m = Math.floor(seconds / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d) return `${d} d ${h % 24} h`;
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+}
+
 export const showStat = {
   num: fmt,
   rate: v => `${v.toFixed(2)}/s`,

@@ -1,4 +1,5 @@
 import { RING_SLOTS } from '../data.js';
+import { ELEMENTS } from './Element.js';
 import { linkOf } from './Link.js';
 
 // Bolts take their element from the ring, one slot after another. Each charm is also
@@ -9,6 +10,11 @@ export class CharmRing {
     this.slots[0] = 'fire';
     this.cursor = 0;
     this.power = { fire: 0, frost: 0, storm: 0 };
+  }
+
+  get isValid() {
+    return this.slots.length === RING_SLOTS && this.slots.some(Boolean) && this.slots.every(s => s === null || Object.hasOwn(this.power, s))
+      && Object.entries(this.power).every(([id, n]) => Object.hasOwn(ELEMENTS, id) && Number.isFinite(n));
   }
 
   get hasSpace() { return this.slots.includes(null); }

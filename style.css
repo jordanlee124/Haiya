@@ -17,7 +17,7 @@ button {
   font: inherit; font-weight: 700; color: var(--ink); background: var(--row); border: 0; border-radius: 10px;
   min-height: 44px; padding: 4px 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 button:disabled { cursor: default; }
 .main { background: var(--red); color: #fff; font-size: 21px; padding: 10px 28px; box-shadow: 0 4px 0 #8f2016; }
 .main:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f2016; }
@@ -57,10 +57,11 @@ button:disabled { cursor: default; }
   gap: 14px; padding: 16px; text-align: center; background: #1b2350d9; overflow-y: auto; z-index: 2;
 }
 .over > :first-child { margin-top: auto; } .over > :last-child { margin-bottom: auto; }
-#home { background: linear-gradient(#1b2350e8 0 32%, #1b235000 58%); justify-content: space-between; padding-block: 24px 28px; }
+#home { background: linear-gradient(#1b2350e8 0 42%, #1b235000 66%); justify-content: space-between; padding-block: 24px 28px; }
 #home > * { margin-block: 0; }
 #home .main { margin-top: auto; }
-#homeText { max-width: 36ch; }
+#homeText, #vigilText { max-width: 36ch; text-shadow: 0 1px 3px #131a40; }
+#home > #move { margin-top: 0; background: #1b2350dd; }
 .over label { min-height: 44px; display: flex; align-items: center; gap: 8px; }
 input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--red); }
 #options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 560px; }
@@ -108,6 +109,28 @@ svg.charm { width: 36px; height: 48px; flex: none; }
 #list button:disabled { background: #2e3970; } #list button:disabled .cost { color: #b3b9de; }
 #list button.bought { animation: pop .18s; }
 @keyframes pop { 50% { transform: scale(.96); } }
+
+dialog {
+  width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 22px 20px; border: 2px solid var(--pink); border-radius: 16px;
+  background: var(--panel); color: var(--ink);
+}
+dialog::backdrop { background: #131a40cc; }
+dialog[open] { display: grid; gap: 10px; }
+dialog h2:focus { outline: 0; }
+dialog p:empty { display: none; }
+.quiet { font-size: 15px; color: var(--soft); }
+#away { text-align: center; gap: 14px; }
+#awayJade { font: 400 40px/1.1 'Potta One', 'Hiragino Mincho ProN', serif; color: #92e6b8; }
+#saves label { font-weight: 700; margin-top: 6px; }
+#saves button { width: 100%; }
+#saves button:disabled { background: #2e3970; color: #b3b9de; }
+#saves textarea {
+  width: 100%; resize: none; padding: 10px; border: 2px solid #7683c9; border-radius: 10px; background: var(--deep); color: var(--ink);
+  font: 500 16px/1.3 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere;
+}
+#saves textarea::placeholder { color: #a9b0dc; }
+#undoBox { display: grid; gap: 8px; margin-top: 6px; }
+#savesClose { background: var(--deep); }
 
 #toast {
   position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 5;

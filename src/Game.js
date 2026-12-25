@@ -5,11 +5,14 @@ import { Renderer } from './ui/Renderer.js';
 import { Sound } from './ui/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Panel } from './ui/Panel.js';
+import { AwayDialog } from './ui/AwayDialog.js';
+import { SaveDialog } from './ui/SaveDialog.js';
 import { fmt } from './ui/format.js';
 
 const SPEEDS = [1, 2, 3];
 const SAVE_EVERY = 5;       // seconds
 const AWAY_AFTER = 60;      // seconds away before the vigil pays out
+const WELCOME_AFTER = 600;  // seconds away before it is worth a dialog instead of a line
 
 // Ties the rules to the screen: owns the clock, the save, and moving between runs.
 export class Game {
@@ -30,13 +33,15 @@ export class Game {
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(this);
     this.panel = new Panel(this);
+    this.awayDialog = new AwayDialog(this);
+    this.saveDialog = new SaveDialog(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { this.leftAt = Date.now(); this.save(); this.sound.sleep(); }
-      else { this.returnFrom(this.leftAt); this.last = undefined; if (this.sound.audio) this.sound.wake(); }
+      else { this.returnFrom(this.leftAt); this.leftAt = undefined; this.last = undefined; if (this.sound.audio) this.sound.wake(); }
     });
     for (const type of ['click', 'keydown']) addEventListener(type, () => this.sound.wake(), true);
     addEventListener('pagehide', () => this.save());
@@ -91,7 +96,13 @@ export class Game {
     const seconds = (Date.now() - time) / 1000;
     if (!(seconds > AWAY_AFTER)) return;
     const jade = this.shrine.keepVigil(seconds);
-    if (jade) { this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`); this.save(); }
+    if (!jade) return;
+    if (seconds < WELCOME_AFTER || document.querySelector('dialog[open]')) this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`);
+    else {
+      this.setPaused(true);
+      this.awayDialog.show({ seconds, jade, full: seconds >= this.shrine.vigilSeconds }, this.shrine, !!this.battle);
+    }
+    this.store.save({ ...this.snapshot(), at: Date.now() });
   }
 
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
@@ -106,9 +117,16 @@ export class Game {
 
   toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
 
+  // Everything worth keeping, as plain data. Saves and save codes both use it.
+  snapshot() {
+    const { shrine, battle, speed, autoDraft } = this;
+    // A tab closed while hidden was left when it was hidden, not when it closed.
+    const at = this.leftAt ?? Date.now();
+    return JSON.parse(JSON.stringify({ shrine, battle, speed, autoDraft, muted: this.sound.muted, at }));
+  }
+
   save() {
     this.sinceSave = 0;
-    const { shrine, battle, speed, autoDraft } = this;
-    this.store.save({ shrine, battle, speed, autoDraft, muted: this.sound.muted, at: Date.now() });
+    this.store.save(this.snapshot());
   }
 }

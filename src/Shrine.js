@@ -1,8 +1,11 @@
 import { UPGRADES, JADE_GROWTH, relicsFor } from './data.js';
 import { isMaxed } from './battle/Pagoda.js';
 
-const VIGIL_CAP_HOURS = 8;
+// The vigil gathers a share of the best run's jade rate. Its length grows with the best wave,
+// so that one night never pays more than about five of the player's best runs.
 const VIGIL_SHARE = 0.2;
+const VIGIL_MINUTES_PER_WAVE = 10;
+const VIGIL_CAP_HOURS = 8;
 
 // Everything that outlives a run: jade, permanent upgrades and records.
 export class Shrine {
@@ -37,11 +40,14 @@ export class Shrine {
     return { jade, record, wave: battle.wave, relics: this.relics - before };
   }
 
-  // Jade gathered while the game was closed. Returns how many.
+  get vigilSeconds() { return Math.min(this.bestWave * VIGIL_MINUTES_PER_WAVE, VIGIL_CAP_HOURS * 60) * 60; }
+  get vigilGrows() { return this.vigilSeconds < VIGIL_CAP_HOURS * 3600; }
+  get vigilPerHour() { return this.bestRate * VIGIL_SHARE * 60; }
+
+  // Adds the jade gathered while the game was closed, and returns how much.
   keepVigil(seconds) {
     if (!(seconds > 0)) return 0;
-    const minutes = Math.min(seconds / 60, VIGIL_CAP_HOURS * 60);
-    const jade = Math.floor(minutes * this.bestRate * VIGIL_SHARE);
+    const jade = Math.floor(Math.min(seconds, this.vigilSeconds) / 3600 * this.vigilPerHour);
     this.jade += jade;
     return jade;
   }

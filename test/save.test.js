@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Battle } from '../src/battle/Battle.js';
+import { SaveStore } from '../src/SaveStore.js';
+import { encodeSave, decodeSave, BadCode } from '../src/SaveCode.js';
+
+const played = () => {
+  const b = new Battle({ damage: 9 }, 7);
+  for (let i = 0; i < 100 * 30; i++) { if (b.draft) b.autoDraft(); b.step(); }
+  return b;
+};
+const save = extra => JSON.parse(JSON.stringify({ shrine: { jade: 77, levels: { damage: 9 }, bestWave: 12, bestRate: 14, runs: 3 }, battle: played(), at: 1e12, ...extra }));
+
+test('a save code brings back the same save, run and unknown sections included', async () => {
+  const data = save({ later: { a: [1, 2] } });
+  assert.deepEqual(await decodeSave(await encodeSave(data)), data);
+});
+
+test('a code still loads when a chat app wraps it or adds words around it', async () => {
+  const data = save(), code = await encodeSave(data);
+  assert.deepEqual(await decodeSave(`my save:\n${code.replace(/.{40}/g, '$&\n')}\nenjoy`), data);
+});
+
+test('cut, changed and foreign text is refused with a reason', async () => {
+  const code = await encodeSave(save()), other = code[20] === 'A' ? 'B' : 'A';
+  for (const [text, reason] of [
+    ['hello', /not a Haiya/], [code.slice(0, -20), /missing/], [code.slice(0, 20) + other + code.slice(21), /changed/],
+    [await encodeSave({ shrine: null }), /no progress/],
+  ]) await assert.rejects(decodeSave(text), e => e instanceof BadCode && reason.test(e.message));
+});
+
+test('a code with bad values loses only those', async () => {
+  const data = save();
+  Object.assign(data.shrine, { jade: 'lots', levels: { damage: 4, nonsense: 9 } });
+  data.battle.ring.slots[0] = '<img>';
+  const { shrine, battle } = await decodeSave(await encodeSave(data));
+  assert.deepEqual([shrine.jade, shrine.levels, shrine.bestWave, battle], [0, { damage: 4 }, 12, null]);
+});
+
+test('loading a save keeps the old one and blocks later saves from this page', () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
+  const store = new SaveStore();
+  store.save({ n: 1 });
+  assert.ok(store.replace({ n: 2 }, { n: 1 }));
+  assert.equal(store.save({ n: 1 }), false);
+  assert.deepEqual([new SaveStore().load(), store.backup()], [{ n: 2 }, { n: 1 }]);
+  delete globalThis.localStorage;
+});
