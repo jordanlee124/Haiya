@@ -33,12 +33,9 @@ export class SpiritCircle {
     return true;
   }
 
-  // Calls whoever is ready and useful right now, for players who leave it to the game.
-  autoSummon(battle) {
-    for (const id of this.awake) if (this.ready(id) && SPIRITS[id].wanted(battle)) this.summon(id, battle);
-  }
-
+  // Guardians come by themselves, as soon as they are charged and would be of use.
   tick(battle, dt) {
+    for (const id of this.awake) if (this.ready(id) && SPIRITS[id].wanted(battle)) this.summon(id, battle);
     for (const [id, visit] of Object.entries(this.visits)) {
       const spirit = SPIRITS[id];
       visit.actIn -= dt;

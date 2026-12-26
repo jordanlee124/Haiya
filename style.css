@@ -52,19 +52,16 @@ button:disabled { cursor: default; }
 #bellFill { position: absolute; inset: 0; background: var(--red); transform-origin: bottom; }
 #bellText { position: relative; font-size: 18px; }
 
-#spirits { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; }
-#spirits button {
-  width: 54px; height: 54px; min-height: 0; padding: 4px; border-radius: 50%; display: grid; place-items: center; position: relative;
+#spirits { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; pointer-events: none; }
+#spirits > span {
+  width: 44px; height: 44px; padding: 4px; border-radius: 50%; display: grid; place-items: center; position: relative;
   background: conic-gradient(var(--link) var(--filled, 0%), #1b2350 0);
 }
-#spirits button::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--deep); }
-#spirits .portrait { position: relative; width: 100%; height: 100%; opacity: .7; }
-#spirits .unlinked .portrait { opacity: .35; }
-#spirits .ready .portrait, #spirits .here .portrait { opacity: 1; }
-#spirits .ready::before, #spirits .here::before { background: #4a59a0; }
-#spirits .ready { box-shadow: 0 0 0 3px #1b2350, 0 0 16px 6px var(--link); }
-#spirits .ready .portrait { animation: call 1.2s ease-in-out infinite; }
-@keyframes call { 50% { transform: translateY(-4px); } }
+#spirits > span::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--deep); }
+#spirits .portrait { position: relative; width: 100%; height: 100%; }
+#spirits .unlinked .portrait { opacity: .4; }
+#spirits .here::before { background: #4a59a0; }
+#spirits .here { box-shadow: 0 0 16px 6px var(--link); }
 
 .over {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;

@@ -6,10 +6,9 @@ export class SpiritGrove {
   constructor(shrine, data = {}) {
     this.shrine = shrine;
     this.levels = Object.fromEntries(Object.entries(data.levels ?? {}).filter(([id]) => SPIRITS[id]));
-    this.auto = !!data.auto; // summon without being asked
   }
 
-  toJSON() { return { levels: this.levels, auto: this.auto }; }
+  toJSON() { return { levels: this.levels }; }
 
   level(id) { return this.levels[id] || 0; }
   maxed(id) { return this.level(id) >= SPIRIT_MAX; }

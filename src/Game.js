@@ -70,7 +70,6 @@ export class Game {
       this.owed -= STEP;
       this.battle.step();
       if (this.battle.draft && this.autoDraft) this.battle.autoDraft();
-      if (this.grove.auto) this.battle.spirits.autoSummon(this.battle);
       if (this.battle.over) { this.endRun(); return; }
     }
   }
@@ -112,13 +111,6 @@ export class Game {
   }
   chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.sound.play('gift'); this.refresh(); } }
   bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
-
-  summon(id) {
-    const came = !this.paused && !!this.battle?.spirits.summon(id, this.battle);
-    if (came) this.refresh();
-    return came;
-  }
-  setAutoSpirits(on) { this.grove.auto = on; this.save(); this.refresh(); }
 
   toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
 

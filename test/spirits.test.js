@@ -126,12 +126,22 @@ test('awakening costs jade, rises with each guardian, and stops at the top level
   assert.deepEqual(again.levels, grove.levels);
 });
 
-test('automatic summoning holds Genbu until the pagoda is hurt', () => {
+test('a charged guardian comes by itself, once it would be of use', () => {
+  const b = battleWith({ byakko: 1 });
+  b.spirits.charges.byakko = SPIRIT_CHARGE;
+  run(b, 0.1);
+  assert.ok(!b.spirits.here('byakko'));
+  b.enemies.push(Enemy.spawn(b.nextId++, 'oni', 1, 100, 0));
+  run(b, 0.1);
+  assert.ok(b.spirits.here('byakko'));
+});
+
+test('Genbu waits until the pagoda is hurt', () => {
   const b = battleWith({ genbu: 1 }, [['oni', 100]]);
   b.spirits.charges.genbu = SPIRIT_CHARGE;
-  b.spirits.autoSummon(b);
+  run(b, 0.1);
   assert.ok(!b.spirits.here('genbu'));
   b.pagoda.hp *= 0.4;
-  b.spirits.autoSummon(b);
+  run(b, 0.1);
   assert.ok(b.spirits.here('genbu'));
 });

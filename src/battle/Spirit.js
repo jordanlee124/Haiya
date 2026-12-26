@@ -3,7 +3,7 @@ import { linkOf } from './Link.js';
 const GROWTH = 0.25; // how much each level past the first adds
 
 // A guardian that answers one kind of link. Bolts with that link charge it, and once
-// charged the player can summon it. To add one: write a subclass and list it in SPIRITS.
+// charged it comes by itself. To add one: write a subclass and list it in SPIRITS.
 class Spirit {
   // link: the link that charges it, made by the two elements in pair. seconds: how long it stays.
   // every: seconds between acts, for guardians that act more than once.
@@ -22,7 +22,7 @@ class Spirit {
   arrive(battle, visit, level) {}
   act(battle, visit, level) {}
 
-  // Whether automatic summoning should call it now.
+  // Whether a charged guardian should come now, or wait for a better moment.
   wanted(battle) { return this.sight(battle).length > 0; }
 }
 
@@ -35,7 +35,8 @@ class Byakko extends Spirit {
     linkOf(...this.pair).trigger(battle, prey, this.hit(battle, level) * 0.85, this.force(battle));
   }
 
-  wanted(battle) { return this.sight(battle).some(e => e.type.big); }
+  // Waits for a big foe or a group of three.
+  wanted(battle) { return this.sight(battle).some((e, i) => e.type.big || i === 2); }
 }
 
 class Suzaku extends Spirit {
@@ -48,7 +49,7 @@ class Suzaku extends Spirit {
     }
   }
 
-  wanted(battle) { return this.sight(battle).length >= 5; }
+  wanted(battle) { return this.sight(battle).length >= 3; }
 }
 
 class Genbu extends Spirit {
@@ -63,7 +64,7 @@ class Genbu extends Spirit {
 
 class Seiryu extends Spirit {
   stay(level) { return this.seconds * this.power(level); }
-  wanted(battle) { return this.sight(battle).length >= 4; }
+  wanted(battle) { return this.sight(battle).length >= 3; }
 }
 
 const list = [
@@ -77,7 +78,7 @@ const list = [
   }),
   new Genbu({
     id: 'genbu', name: 'Genbu', kind: 'Black tortoise', link: 'stasis', pair: ['frost', 'storm'], seconds: 4,
-    does: 'Freezes all in sight and blocks every blow for a few seconds', grows: 'stays 10% longer',
+    does: 'Freezes all in sight and blocks every blow for a few seconds, once health is below 60%', grows: 'stays 10% longer',
   }),
   new Seiryu({
     id: 'seiryu', name: 'Seiryu', kind: 'Azure dragon', link: 'focus', seconds: 5,
