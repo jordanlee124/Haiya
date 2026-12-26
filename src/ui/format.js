@@ -14,7 +14,6 @@ export const showStat = {
   persec: v => `${fmt(v)}/s`,
   pct: v => `${(v * 100).toFixed(v < 0.995 && (v * 100) % 1 > 0.05 ? 1 : 0)}%`,
   secs: v => `${v}s`,
-  times: v => `${v}×`,
   mult: v => `×${v.toFixed(2)}`,
 };
 

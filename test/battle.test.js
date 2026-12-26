@@ -143,3 +143,23 @@ test('a save from the first theme still loads, with its run', () => {
   const loaded = Battle.fromJSON(JSON.parse(upgradeV1(old)).battle);
   assert.equal(JSON.stringify(run(loaded, 20)), JSON.stringify(run(b, 20)));
 });
+
+test('charms arrange themselves for the plan, without gaps', () => {
+  const links = plan => {
+    const ring = new Battle({}, 1, 0, plan).ring;
+    for (const el of ['fire', 'storm', 'storm', 'frost']) ring.add(el);
+    assert.deepEqual([...ring.slots].sort(), ['fire', 'fire', 'frost', 'storm', 'storm']);
+    return id => ids(ring).filter(x => x === id).length;
+  };
+  assert.equal(links('bosses')('shatter'), 2);
+  assert.equal(links('crowds')('overload'), 3);
+});
+
+test('a run needs no taps: the bell rings itself when a crowd is close', () => {
+  const [b] = withFoe('kappa', 60, 0);
+  b.waves.clock = 1; b.step();
+  assert.equal(b.bellIn, 0);
+  for (let i = 0; i < 8; i++) b.enemies.push(Enemy.spawn(b.nextId++, 'oni', 5, 80, i));
+  b.step();
+  assert.ok(b.bellIn > 0);
+});

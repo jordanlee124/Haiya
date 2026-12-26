@@ -7,8 +7,9 @@ const MINUTE = 60000;
 export class Research {
   constructor(data = {}) {
     this.levels = { ...data.levels };
-    this.studies = (data.studies ?? []).filter(s => RESEARCH[s.id] && s.until >= s.from);
+    this.studies = (data.studies ?? []).filter(s => RESEARCH[s.id] && (s.waiting || s.until >= s.from));
     this.news = (data.news ?? []).filter(id => RESEARCH[id]); // finished, not yet seen by the player
+    this.carryOn = data.carryOn ?? true; // a scribe goes on to the next level, or waits for the jade
   }
 
   level(id) { return this.levels[id] || 0; }
@@ -26,10 +27,19 @@ export class Research {
 
   start(id, shrine, now) {
     if (!this.canStart(id, shrine)) return false;
+    this.studies.push(this.pay(id, shrine, now));
+    return true;
+  }
+
+  pay(id, shrine, now) {
     const paid = this.cost(id);
     shrine.jade -= paid;
-    this.studies.push({ id, paid, from: now, until: now + this.duration(id) });
-    return true;
+    return { id, paid, from: now, until: now + this.duration(id) };
+  }
+
+  setCarryOn(on) {
+    this.carryOn = on;
+    if (!on) this.studies = this.studies.filter(s => !s.waiting);
   }
 
   // Gives the jade back. The time already spent is lost.
@@ -41,22 +51,29 @@ export class Research {
     return true;
   }
 
-  // Finishes every study whose time has come. Returns their ids.
-  settle(now) {
-    for (const s of this.studies) {
+  // Finishes every study whose time has come, in the order they ended, and lets each scribe
+  // carry on from that moment. Returns the finished ids; an id can come more than once.
+  settle(now, shrine) {
+    for (const s of this.running) {
       if (now >= s.from) continue;
       // The device clock was set back. Start the wait again rather than make it longer.
       s.until += now - s.from;
       s.from = now;
     }
-    const done = this.studies.filter(s => now >= s.until).map(s => s.id);
-    if (!done.length) return done;
-    this.studies = this.studies.filter(s => now < s.until);
-    for (const id of done) this.levels[id] = this.level(id) + 1;
-    this.news.push(...done);
-    return done;
+    const finished = [];
+    for (let s = this.next; s && s.until <= now; s = this.next) {
+      this.levels[s.id] = this.level(s.id) + 1;
+      finished.push(s.id);
+      this.replace(s, this.carryOn && !this.maxed(s.id) ? this.follow(s.id, shrine, s.until) : null);
+    }
+    for (const s of this.studies) if (s.waiting) this.replace(s, this.follow(s.id, shrine, now));
+    this.news = [...new Set([...this.news, ...finished])];
+    return finished;
   }
 
-  // Milliseconds until the next study finishes, or null.
-  nextIn(now) { return this.studies.length ? Math.min(...this.studies.map(s => s.until)) - now : null; }
+  follow(id, shrine, at) { return shrine.jade >= this.cost(id) ? this.pay(id, shrine, at) : { id, waiting: true }; }
+  replace(study, by) { this.studies = this.studies.flatMap(s => (s !== study ? [s] : by ? [by] : [])); }
+
+  get running() { return this.studies.filter(s => !s.waiting); }
+  get next() { return this.running.sort((a, b) => a.until - b.until)[0]; } // the next to finish, if any
 }

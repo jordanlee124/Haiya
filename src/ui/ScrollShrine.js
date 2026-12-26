@@ -23,6 +23,7 @@ export class ScrollShrine {
     $('scrollsClose').addEventListener('click', () => this.dialog.close());
     $('scrollList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.start(b.dataset.id); });
     $('desks').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.stop(b.dataset.id); });
+    $('carryOn').addEventListener('change', e => { game.research.setCarryOn(e.target.checked); game.save(); this.update(); });
     this.dialog.addEventListener('keydown', e => e.stopPropagation()); // Escape and Space are not for the battle now
     this.dialog.addEventListener('close', () => { game.research.news = []; game.save(); this.update(); });
   }
@@ -45,7 +46,7 @@ export class ScrollShrine {
   // The first tap asks, the second stops.
   stop(id) {
     const { game } = this;
-    if (this.sureId !== id || Date.now() > this.sureUntil) {
+    if (!game.research.study(id)?.waiting && (this.sureId !== id || Date.now() > this.sureUntil)) {
       this.sureId = id;
       this.sureUntil = Date.now() + SURE_FOR;
       this.update();
@@ -59,9 +60,10 @@ export class ScrollShrine {
 
   update() {
     const { research, shrine, battle, sound } = this.game, now = Date.now();
-    if (research.settle(now).length) { sound.play('gift'); this.game.save(); }
+    if (research.settle(now, shrine).length) { sound.play('gift'); this.game.save(); }
     this.updateDoors(research, shrine, battle, now);
     if (!this.dialog.open) return;
+    $('carryOn').checked = research.carryOn;
     setText($('scrollsJade'), `${fmt(shrine.jade)} jade`);
     setText($('scrollsText'), this.advice(research, shrine, battle));
     this.updateDesks(research, shrine, now);
@@ -69,12 +71,13 @@ export class ScrollShrine {
   }
 
   updateDoors(research, shrine, battle, now) {
-    const [home, run] = this.doors, free = research.hasFreeScribe(shrine), done = research.news.length;
+    const [home, run] = this.doors, free = research.hasFreeScribe(shrine), { next } = research;
+    const done = research.news.length && free; // a scribe who carries on needs nothing from the player
     home.hidden = run.hidden = !shrine.runs;
     if (!battle) run.hidden = true;
-    const next = research.nextIn(now), wait = next === null ? '' : fmtTime(next);
-    setText(home.lastElementChild, done ? `${this.names(research.news)} finished` : free ? 'A scribe is free' : `Next scroll in ${wait}`);
-    setText(run.lastElementChild, done ? 'Done' : wait || 'Free');
+    const wait = next ? fmtTime(next.until - now) : '';
+    setText(home.lastElementChild, done ? `${this.names(research.news)} finished` : free ? 'A scribe is free' : wait ? `Next scroll in ${wait}` : 'Waiting for jade');
+    setText(run.lastElementChild, done ? 'Done' : wait || (free ? 'Free' : 'No jade'));
     for (const door of this.doors) door.classList.toggle('news', !!done);
   }
 
@@ -82,7 +85,7 @@ export class ScrollShrine {
 
   advice(research, shrine, battle) {
     const { news } = research;
-    if (news.length) return `${news.map(id => RESEARCH[id].name).join(', ')} finished.${battle ? ' Pagoda effects start with your next run.' : ' Choose what to study next.'}`;
+    if (news.length) return `${news.map(id => RESEARCH[id].name).join(', ')} finished.${battle ? ' Pagoda effects start with your next run.' : ''}`;
     if (!research.hasFreeScribe(shrine)) return 'Every scribe is busy. They keep working while the game is closed.';
     return 'Choose a scroll to study. Scribes keep working while the game is closed.';
   }
@@ -91,12 +94,12 @@ export class ScrollShrine {
     const scribes = research.scribes(shrine);
     [...$('desks').children].forEach((desk, i) => {
       const study = research.studies[i], [, name, note, stop] = desk.children;
-      desk.dataset.state = study ? 'busy' : i < scribes ? 'free' : 'away';
+      desk.dataset.state = study?.waiting ? 'waiting' : study ? 'busy' : i < scribes ? 'free' : 'away';
       setText(name, study ? RESEARCH[study.id].name : i < scribes ? 'Free' : 'Not here yet');
-      setText(note, study ? fmtTime(study.until - now) : i < scribes ? 'Resting' : `Reach wave ${SCRIBES[i]}`);
+      setText(note, study?.waiting ? `Needs ${fmt(research.cost(study.id))} jade` : study ? fmtTime(study.until - now) : i < scribes ? 'Resting' : `Reach wave ${SCRIBES[i]}`);
       if (!study) return;
-      desk.style.setProperty('--left', Math.min(1, Math.max(0, (study.until - now) / (study.until - study.from))));
       stop.dataset.id = study.id;
+      desk.style.setProperty('--left', Math.min(1, Math.max(0, (study.until - now) / (study.until - study.from) || 0)));
       const sure = this.sureId === study.id && now < this.sureUntil;
       setText(stop, sure ? 'Lose progress?' : 'Stop');
       stop.setAttribute('aria-label', sure ? `Tap again to stop ${RESEARCH[study.id].name}. Jade is returned, progress is lost.` : `Stop ${RESEARCH[study.id].name}`);
@@ -109,7 +112,7 @@ export class ScrollShrine {
       const maxed = research.maxed(id), busy = !!research.study(id);
       setText(b.children[1], `${level}/${r.max}`);
       setText(b.children[2], `${r.does} ${show(r.value(level))}${maxed ? '' : ` → ${show(r.value(level + 1))}`}`);
-      setText(b.children[3], maxed ? 'Mastered' : busy ? 'Being studied' : `${fmt(research.cost(id))} jade, ${fmtTime(research.duration(id))}`);
+      setText(b.children[3], maxed ? 'Mastered' : busy ? (research.study(id).waiting ? 'Waiting for jade' : 'Being studied') : `${fmt(research.cost(id))} jade, ${fmtTime(research.duration(id))}`);
       b.setAttribute('aria-disabled', !research.canStart(id, shrine)); // not disabled, so a tapped scroll keeps the focus
       b.classList.toggle('busy', busy);
     }

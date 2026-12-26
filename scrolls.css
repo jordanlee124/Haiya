@@ -31,9 +31,9 @@
 .desk svg { width: 100%; max-width: 150px; display: block; }
 .desk b { margin-top: 4px; } .desk span { font-size: 15px; color: #ffe3c4; }
 .desk button { margin-top: 6px; background: #2a1520; font-size: 15px; padding: 4px 12px; }
-.desk:not([data-state=busy]) button { visibility: hidden; } /* keeps its space, so the list below does not jump */
-.desk .asleep, .desk[data-state=free] .awake, .desk[data-state=free] .work { display: none; }
-.desk[data-state=free] .asleep { display: block; }
+.desk[data-state=free] button, .desk[data-state=away] button { visibility: hidden; } /* keeps its space, so the list below does not jump */
+.desk .asleep, .desk[data-state=free] .awake, .desk[data-state=free] .work, .desk[data-state=waiting] .awake, .desk[data-state=waiting] .work { display: none; }
+.desk[data-state=free] .asleep, .desk[data-state=waiting] .asleep { display: block; }
 .desk[data-state=away] .tanuki, .desk[data-state=away] .work { display: none; }
 .stick { transform: scaleY(var(--left, 1)); transform-origin: 98px 70px; }
 .ember { transform: translateY(calc((1 - var(--left, 1)) * 44px)); }
@@ -42,7 +42,8 @@
 @keyframes drift { 50% { transform: translateX(3px); } }
 
 #shelf { overflow-y: auto; padding: 12px 12px max(14px, env(safe-area-inset-bottom)); background: var(--panel); }
-#scrollList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 10px; }
+#shelf label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#scrollList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 4px; }
 /* each one is a rolled-out scroll with vermilion ends */
 #scrollList button {
   display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; padding: 8px 20px; border-radius: 4px; line-height: 1.3;

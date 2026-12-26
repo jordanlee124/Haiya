@@ -1,10 +1,12 @@
-import { RING_SLOTS } from '../data.js';
+import { RING_SLOTS, PLANS } from '../data.js';
 import { linkOf } from './Link.js';
 
 // Bolts take their element from the ring, one slot after another. Each charm is also
 // linked to the one before it, and that link decides what else its bolt does.
+// The ring puts itself in the best order for its plan whenever a charm is added.
 export class CharmRing {
-  constructor() {
+  constructor(plan = 'balanced') {
+    this.plan = plan;
     this.slots = Array(RING_SLOTS).fill(null);
     this.slots[0] = 'fire';
     this.cursor = 0;
@@ -15,9 +17,29 @@ export class CharmRing {
   count(element) { return this.slots.filter(s => s === element).length; }
   strength(element) { return 1 + 0.3 * this.power[element]; }
 
-  add(element) { this.slots[this.slots.indexOf(null)] = element; }
+  add(element) { this.arrange([...this.slots.filter(Boolean), element]); }
   empower(element) { this.power[element]++; }
-  swap(a, b) { [this.slots[a], this.slots[b]] = [this.slots[b], this.slots[a]]; }
+
+  arrange(charms) { this.slots = this.bestOrder(charms).slots; }
+
+  // Tries every order. Five charms have few enough that this is instant.
+  bestOrder(charms) {
+    const worth = (PLANS[this.plan] ?? PLANS.balanced).worth;
+    let best = { slots: this.slots, score: -1 };
+    const place = (order, left) => {
+      if (left.length) {
+        for (const el of new Set(left)) { const rest = [...left]; rest.splice(rest.indexOf(el), 1); place([...order, el], rest); }
+        return;
+      }
+      const score = order.length < 2 ? 0 : order.reduce((sum, el, i) => sum + worth[linkOf(order.at(i - 1), el).id], 0);
+      if (score > best.score) best = { slots: [...order, ...Array(RING_SLOTS - order.length).fill(null)], score };
+    };
+    place([], charms);
+    return best;
+  }
+
+  // What this ring would be worth to its plan with one more charm.
+  worthWith(element) { return this.bestOrder([...this.slots.filter(Boolean), element]).score; }
 
   // The nearest filled slot before this one, going round the ring and skipping gaps.
   before(slot) {

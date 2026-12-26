@@ -21,14 +21,13 @@ export class Bot {
   }
 
   play(permanent, { seed, relics = 0, research, ring, maxWave = 400 } = {}) {
-    const battle = new Battle(permanent, seed, relics, research);
+    const battle = new Battle(permanent, seed, relics, undefined, research);
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
       battle.events.length = 0;
       if (battle.draft) { if (ring) battle.draft = null; else battle.autoDraft(); }
       if (tick % 15) continue;
-      if (battle.enemies.length > 8) battle.castBell();
       this.shop(battle.pagoda);
     }
     return battle;
@@ -45,7 +44,7 @@ function campaign(bot, runs) {
     const { jade } = shrine.bank(b);
     total += minutes;
     const now = total * 60000;
-    research.settle(now);
+    research.settle(now, shrine);
     while (bot.studyNext(research, shrine, now));
     while (bot.shop(shrine));
     if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8), String(Object.values(research.levels).reduce((a, b) => a + b, 0)).padStart(12));

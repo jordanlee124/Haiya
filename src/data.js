@@ -7,6 +7,7 @@ export const SPAWN_RADIUS = 300;
 export const TOWER_RADIUS = 26;
 export const BOSS_EVERY = 10;
 export const BELL_COOLDOWN = 40;
+export const BELL_CROWD = 7; // foes in sight that make the bell ring
 
 // value(level): level is permanent levels plus levels bought in this run.
 // ki: first cost inside a run. jade: first cost between runs.
@@ -49,9 +50,15 @@ export const RESEARCH = {
   bell:      { name: 'Bell casting',   does: 'Bell ready in',   max: 12, minutes: 10, timeGrowth: 1.6, jade: 40,  jadeGrowth: 1.7, value: l => BELL_COOLDOWN - 1.5 * l, show: 'secs' },
   coins:     { name: 'Shrine ledger',  does: 'Jade earned',     max: 15, minutes: 15, timeGrowth: 1.5, jade: 60,  jadeGrowth: 1.6, value: l => 1 + 0.04 * l, show: 'mult', stat: 'tithe' },
   lamps:     { name: 'Night lamps',    does: 'Study time',      max: 10, minutes: 20, timeGrowth: 1.7, jade: 80,  jadeGrowth: 1.8, value: l => 0.96 ** l, show: 'pct' },
-  hourglass: { name: 'Falling sand',   does: 'Top game speed',  max: 2,  minutes: 30, timeGrowth: 12,  jade: 100, jadeGrowth: 20,  value: l => 3 + l, show: 'times' },
 };
 export const SCRIBES = [0, 25, 60]; // best wave needed for each scribe; one study each
+
+// How the charm ring arranges itself: what each kind of link is worth to a plan.
+export const PLANS = {
+  balanced: { name: 'Balanced', worth: { shatter: 1.2, overload: 1.1, focus: 0.9, stasis: 0.6 } },
+  bosses:   { name: 'Bosses',   worth: { shatter: 3, focus: 1.2, overload: 1, stasis: 0.5 } },
+  crowds:   { name: 'Crowds',   worth: { overload: 3, shatter: 1, stasis: 0.8, focus: 0.6 } },
+};
 
 // big: Shatter hits it twice as hard. hide: share of other damage it ignores.
 // free: cannot be slowed or frozen. from: first wave it appears in.

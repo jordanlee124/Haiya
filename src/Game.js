@@ -1,3 +1,4 @@
+import { PLANS } from './data.js';
 import { Battle, STEP } from './battle/Battle.js';
 import { Shrine } from './Shrine.js';
 import { Research } from './Research.js';
@@ -9,7 +10,7 @@ import { Panel } from './ui/Panel.js';
 import { ScrollShrine } from './ui/ScrollShrine.js';
 import { fmt } from './ui/format.js';
 
-const SPEEDS = [1, 2, 3, 4, 5]; // 4 and 5 are earned in the scroll shrine
+export const SPEEDS = [1, 2, 3, 5, 10];
 const SAVE_EVERY = 5;       // seconds
 const AWAY_AFTER = 60;      // seconds away before the vigil pays out
 
@@ -22,8 +23,9 @@ export class Game {
     this.research = new Research(saved.research);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
-    this.speed = this.speeds.includes(saved.speed) ? saved.speed : 1;
-    this.autoDraft = !!saved.autoDraft;
+    this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
+    this.autoDraft = !saved.pickGifts;
+    this.plan = Object.hasOwn(PLANS, saved.plan ?? '') ? saved.plan : 'balanced';
     this.paused = !!this.battle;
     this.owed = 0;       // simulated seconds not yet stepped
     this.sinceSave = 0;
@@ -66,17 +68,15 @@ export class Game {
     while (this.owed >= STEP) {
       this.owed -= STEP;
       this.battle.step();
-      if (this.battle.draft && this.autoDraft) this.battle.autoDraft();
+      if (this.battle.draft && this.autoDraft) this.takeGift();
       if (this.battle.over) { this.endRun(); return; }
     }
   }
 
   refresh() { this.hud.update(); this.panel.update(); this.scrolls.update(); }
 
-  get speeds() { return SPEEDS.filter(s => s <= this.research.value('hourglass')); }
-
   begin() {
-    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics, this.research.levels);
+    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics, this.plan, this.research.levels);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -101,20 +101,21 @@ export class Game {
   }
 
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
-  cycleSpeed() { this.speed = this.speeds[(this.speeds.indexOf(this.speed) + 1) % this.speeds.length]; this.refresh(); }
+  setSpeed(speed) { this.speed = speed; this.save(); this.refresh(); }
+  setPlan(plan) { this.plan = plan; this.save(); this.refresh(); }
+  takeGift() { this.hud.toast(this.hud.giftText(this.battle.autoDraft())); this.sound.play('gift'); }
   setAutoDraft(on) {
     this.autoDraft = on;
-    if (on && this.battle?.draft && !this.paused) this.battle.autoDraft();
+    if (on && this.battle?.draft && !this.paused) this.takeGift();
     this.refresh();
   }
   chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.sound.play('gift'); this.refresh(); } }
-  bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
 
   toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
 
   save() {
     this.sinceSave = 0;
-    const { shrine, research, battle, speed, autoDraft } = this;
-    this.store.save({ shrine, research, battle, speed, autoDraft, muted: this.sound.muted, at: Date.now() });
+    const { shrine, research, battle, speed, plan, autoDraft } = this;
+    this.store.save({ shrine, research, battle, speed, plan, pickGifts: !autoDraft, muted: this.sound.muted, at: Date.now() });
   }
 }

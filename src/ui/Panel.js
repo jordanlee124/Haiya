@@ -1,4 +1,4 @@
-import { UPGRADES } from '../data.js';
+import { PLANS, UPGRADES } from '../data.js';
 import { isMaxed } from '../battle/Pagoda.js';
 import { ELEMENTS } from '../battle/Element.js';
 import { LINK_NAMES, REACTIONS } from '../battle/Link.js';
@@ -14,7 +14,6 @@ export class Panel {
   constructor(game) {
     this.game = game;
     this.amount = 0;
-    this.held = null; // ring slot picked up, waiting for the one to swap with
     this.ringKey = '';
 
     $('tabs').addEventListener('click', e => { if (e.target.dataset.tab) this.openTab(e.target.dataset.tab); });
@@ -23,7 +22,8 @@ export class Panel {
       $('amount').textContent = ['Buy 1', 'Buy 5', 'Buy max'][this.amount];
     });
     $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.purchase(b); });
-    $('ring').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.tapCharm(Number(b.dataset.slot)); });
+    $('plans').innerHTML = Object.entries(PLANS).map(([id, p]) => `<button id="plan-${id}" data-plan="${id}">${p.name}</button>`).join('');
+    $('plans').addEventListener('click', e => { if (e.target.dataset.plan) this.game.setPlan(e.target.dataset.plan); });
     $('list').innerHTML = Object.entries(GROUPS).map(([tab, title]) => `<div class="group" data-tab="${tab}"><h3>${title}</h3>${this.buttons(tab)}</div>`).join('');
     this.openTab('attack');
   }
@@ -52,14 +52,6 @@ export class Panel {
     this.update();
   }
 
-  tapCharm(slot) {
-    const { battle } = this.game;
-    if (!battle) return;
-    if (this.held === null) { if (battle.ring.slots[slot]) this.held = slot; }
-    else { battle.ring.swap(this.held, slot); this.held = null; this.game.sound.play('swap'); }
-    this.update();
-  }
-
   update() {
     const { battle, shrine } = this.game, { shop } = this;
     $('money').textContent = battle ? `${fmt(Math.floor(battle.pagoda.ki))} ki` : '';
@@ -76,12 +68,17 @@ export class Panel {
 
   updateRing(battle) {
     $('ringBox').hidden = !battle;
-    if (!battle) { this.held = null; this.ringKey = ''; return; }
+    $('planBox').hidden = !!battle;
+    if (!battle) {
+      this.ringKey = '';
+      for (const b of $('plans').children) b.setAttribute('aria-pressed', b.dataset.plan === this.game.plan);
+      return;
+    }
     const { ring } = battle, key = JSON.stringify([ring.slots, ring.power]);
     if (key !== this.ringKey) {
       this.ringKey = key;
       if ($('ring').children.length !== ring.slots.length) {
-        $('ring').innerHTML = ring.slots.map((_, i) => `<button data-slot="${i}"></button>`).join('');
+        $('ring').innerHTML = ring.slots.map(() => `<span class="slot" role="img"></span>`).join('');
       }
       ring.slots.forEach((id, i) => {
         const b = $('ring').children[i], name = id ? `${ELEMENTS[id].name} charm` : 'Empty slot';
@@ -93,19 +90,17 @@ export class Panel {
     }
     [...$('ring').children].forEach((b, i) => {
       b.classList.toggle('next', i === ring.nextSlot);
-      b.classList.toggle('held', i === this.held);
     });
     const hint = this.ringHint(ring);
     if (hint !== this.hint) { this.hint = hint; $('ringText').innerHTML = hint; }
   }
 
   ringHint(ring) {
-    if (this.held !== null) return 'Now tap the slot to swap it with.';
     const links = ring.links.filter(Boolean);
-    if (!links.length) return 'Each charm links to the one before it. Add another to start.';
+    if (!links.length) return 'More charms arrive as gifts and arrange themselves.';
     const chip = id => `<b style="color:${LINK_COLOURS[id]}">${LINK_NAMES[id]}</b>`, kinds = [...new Set(links.map(l => l.id))];
     const counts = kinds.map(id => `${chip(id)} ×${links.filter(l => l.id === id).length}`).join(', ');
     const main = kinds.length === 1 && REACTIONS.find(r => r.id === kinds[0]);
-    return main ? `${counts}: ${main.does}.` : `${counts}. Tap two charms to swap.`;
+    return main ? `${counts}: ${main.does}.` : `${counts}.`;
   }
 }
