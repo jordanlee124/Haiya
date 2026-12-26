@@ -2,7 +2,7 @@ import { linkOf } from './Link.js';
 
 const GROWTH = 0.25; // how much each level past the first adds
 
-// A guardian that answers one kind of link. Bolts with that link charge it, and once
+// A guardian that answers one kind of link. Bolts with that link charge it fastest, and once
 // charged it comes by itself. To add one: write a subclass and list it in SPIRITS.
 class Spirit {
   // link: the link that charges it, made by the two elements in pair. seconds: how long it stays.

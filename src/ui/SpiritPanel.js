@@ -17,7 +17,7 @@ export class SpiritPanel {
     this.group.dataset.tab = 'spirits';
     this.group.innerHTML = `<h3>Guardian spirits</h3>${Object.values(SPIRITS).map(s => `<button id="wake-${s.id}" data-spirit="${s.id}">
       <span class="name">${s.name} <small>${s.kind}</small></span><span class="cost"></span>
-      <span class="does">${s.does}. Charged by <b style="color:${LINK_COLOURS[s.link]}">${LINK_NAMES[s.link]}</b> (${howToCharge(s)}). <span class="grows">Each level: ${s.grows}.</span></span></button>`).join('')}`;
+      <span class="does">${s.does}. Charged fastest by <b style="color:${LINK_COLOURS[s.link]}">${LINK_NAMES[s.link]}</b> (${howToCharge(s)}). <span class="grows">Each level: ${s.grows}.</span></span></button>`).join('')}`;
     for (const b of this.buttons) b.prepend(portrait(b.dataset.spirit, 52));
     this.group.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.purchase(b); });
     $('list').prepend(this.group);

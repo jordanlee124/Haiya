@@ -151,7 +151,7 @@ export class Renderer {
       if (e.t === 'pounce') this.add({ ...e, life: 0.35 });
       if (e.t === 'wingbeat') this.add({ ...e, life: 0.6 });
       if (e.t === 'blocked') this.add({ ...e, life: 0.25 });
-      if (e.t === 'summon') { this.add({ ...e, life: 1.3 }); this.shake = 6; }
+      if (e.t === 'summon') { this.add({ ...e, life: 1.3, row: this.effects.filter(f => f.t === 'summon').length }); this.shake = 6; }
       if (e.t === 'bell') { this.add({ ...e, life: 0.6 }); this.shake = 7; }
       if (e.t === 'struck') { this.add({ ...e, life: 0.2 }); this.shake = Math.max(this.shake, 2.5); }
       if (e.t === 'fall') { this.effects = []; this.shake = 12; }
@@ -335,7 +335,7 @@ export class Renderer {
   fx_summon(c, f, p) {
     c.font = '400 34px "Potta One", serif';
     c.fillStyle = '#fff8f0'; c.strokeStyle = '#1b2350'; c.lineWidth = 7; c.lineJoin = 'round';
-    const y = -125 - p * 12;
+    const y = -125 - f.row * 36 - p * 12;
     c.strokeText(SPIRITS[f.id].name, 0, y); c.fillText(SPIRITS[f.id].name, 0, y);
   }
 

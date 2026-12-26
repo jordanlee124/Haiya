@@ -18,10 +18,11 @@ const battleWith = (levels = ALL, foes = []) => {
 const call = (b, id) => { b.spirits.charges[id] = SPIRIT_CHARGE; assert.ok(b.spirits.summon(id, b)); };
 const run = (b, seconds) => { for (let i = 0; i < seconds * 30; i++) { b.draft = null; b.step(); } return b; };
 
-test('a guardian is charged only by its own link', () => {
+test('a link charges its own guardian in full and the others a little', () => {
   const s = new SpiritCircle(ALL);
   s.charge('shatter', 3);
-  assert.deepEqual(s.charges, { byakko: 3 });
+  assert.equal(s.charges.byakko, 3);
+  for (const id of ['suzaku', 'genbu', 'seiryu']) assert.ok(s.charges[id] > 0 && s.charges[id] < 1);
 });
 
 test('sleeping guardians neither charge nor come', () => {
@@ -141,7 +142,7 @@ test('Genbu waits until the pagoda is hurt', () => {
   b.spirits.charges.genbu = SPIRIT_CHARGE;
   run(b, 0.1);
   assert.ok(!b.spirits.here('genbu'));
-  b.pagoda.hp *= 0.4;
+  b.pagoda.hp *= 0.55;
   run(b, 0.1);
   assert.ok(b.spirits.here('genbu'));
 });

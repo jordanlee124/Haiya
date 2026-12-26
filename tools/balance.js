@@ -2,7 +2,6 @@
 // Usage: npm run balance [-- runs]
 import { UPGRADES } from '../src/data.js';
 import { Battle } from '../src/battle/Battle.js';
-import { SpiritCircle } from '../src/battle/SpiritCircle.js';
 import { SPIRITS } from '../src/battle/Spirit.js';
 import { SpiritGrove } from '../src/SpiritGrove.js';
 import { Shrine } from '../src/Shrine.js';
@@ -16,16 +15,14 @@ export class Bot {
     return shop.buy(id);
   }
 
-  play(permanent, { seed, relics = 0, ring, spirits, maxWave = 400 } = {}) {
-    const battle = new Battle(permanent, seed, relics);
-    battle.spirits = new SpiritCircle(spirits);
+  play(permanent, { seed, relics = 0, ring, plan, spirits, maxWave = 400 } = {}) {
+    const battle = new Battle(permanent, seed, relics, plan, spirits);
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
       battle.events.length = 0;
       if (battle.draft) { if (ring) battle.draft = null; else battle.autoDraft(); }
       if (tick % 15) continue;
-      if (battle.enemies.length > 8) battle.castBell();
       this.shop(battle.pagoda);
     }
     return battle;

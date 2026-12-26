@@ -2,9 +2,11 @@
 
 A Japanese fantasy idle tower defence game for phone and PC browsers. One pagoda stands in a cherry blossom clearing, yokai never stop coming, and each run leaves jade that makes the next pagoda stronger.
 
-The twist is the **charm ring**: bolts take their element from five slots in order, and each charm links to the one before it. Two different elements make a reaction, two the same make a stronger bolt, so rearranging the same charms changes what your pagoda is good at.
+The only thing to tap during a run is upgrades. Gifts, the temple bell and the charms look after themselves, at up to 10× speed.
 
-**Guardian spirits** answer to that order. Each of the four is charged by one link (Byakko by Shatter, Suzaku by Overload, Genbu by Stasis, Seiryu by Focus), so the ring you build also decides who comes to help, and how often. They come by themselves, so there is nothing to tap.
+The twist is the **charm ring**: bolts take their element from five slots in order, and each charm links to the one before it. Two different elements make a reaction, two the same make a stronger bolt. The ring arranges itself to favour bosses, crowds or a balance, which you pick between runs.
+
+**Guardian spirits** answer to that order. Each of the four is charged fastest by one link (Byakko by Shatter, Suzaku by Overload, Genbu by Stasis, Seiryu by Focus), so the ring you build also decides who comes to help, and how often. They come by themselves, so there is nothing to tap.
 
 ## Run it
 

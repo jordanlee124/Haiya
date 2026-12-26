@@ -24,11 +24,9 @@ export class SpiritHud {
       this.key = awake.join();
       $('spirits').replaceChildren(...awake.map(id => this.badge(id)));
     }
-    const links = battle?.ring.links.map(l => l?.id) ?? [];
     for (const b of $('spirits').children) {
       const { spirit: id } = b.dataset, here = battle.spirits.here(id), filled = battle.spirits.filled(id);
       b.classList.toggle('here', here);
-      b.classList.toggle('unlinked', !here && filled < 1 && !links.includes(SPIRITS[id].link));
       b.style.setProperty('--filled', `${(here ? 1 : filled) * 100}%`);
       b.setAttribute('aria-label', `${SPIRITS[id].name}, ${here ? 'here now' : `${Math.floor(filled * 100)}% charged`}`);
     }

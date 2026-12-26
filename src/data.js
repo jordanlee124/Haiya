@@ -7,6 +7,7 @@ export const SPAWN_RADIUS = 300;
 export const TOWER_RADIUS = 26;
 export const BOSS_EVERY = 10;
 export const BELL_COOLDOWN = 40;
+export const BELL_CROWD = 7; // foes in sight that make the bell ring
 
 // value(level): level is permanent levels plus levels bought in this run.
 // ki: first cost inside a run. jade: first cost between runs.
@@ -39,6 +40,13 @@ export const BOONS = {
 export const RELIC = { damage: 1.2, health: 1.2, tithe: 1.15 };
 export const relicsFor = bestWave => Math.max(0, Math.floor((bestWave - 1) / BOSS_EVERY));
 
+// How the charm ring arranges itself: what each kind of link is worth to a plan.
+export const PLANS = {
+  balanced: { name: 'Balanced', worth: { shatter: 1.2, overload: 1.1, focus: 0.9, stasis: 0.6 } },
+  bosses:   { name: 'Bosses',   worth: { shatter: 3, focus: 1.2, overload: 1, stasis: 0.5 } },
+  crowds:   { name: 'Crowds',   worth: { overload: 3, shatter: 1, stasis: 0.8, focus: 0.6 } },
+};
+
 // big: Shatter hits it twice as hard. hide: share of other damage it ignores.
 // free: cannot be slowed or frozen. from: first wave it appears in.
 export const ENEMIES = {
@@ -59,6 +67,7 @@ export const isDraftWave = w => w % 4 === 2; // a choice after waves 2, 6, 10...
 // Guardian spirits. Every linked bolt adds one shot's worth of casting time to its guardian's
 // charge, so a faster pagoda does not summon more often, but a ring full of one link does.
 export const SPIRIT_CHARGE = 10;
+export const SPIRIT_TRICKLE = 0.2; // share of each charge that reaches the other guardians, so none is ever useless
 export const SPIRIT_MAX = 10;
 export const AWAKEN_JADE = [40, 250, 2000, 15000]; // for the first guardian, the second...
 export const spiritJade = level => Math.ceil(60 * 2.2 ** (level - 1)); // to raise it from this level

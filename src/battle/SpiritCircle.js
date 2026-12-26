@@ -1,4 +1,4 @@
-import { SPIRIT_CHARGE } from '../data.js';
+import { SPIRIT_CHARGE, SPIRIT_TRICKLE } from '../data.js';
 import { SPIRITS } from './Spirit.js';
 
 // The guardians that came along on this run: how charged each one is, and who is here now.
@@ -17,10 +17,14 @@ export class SpiritCircle {
   filled(id) { return Math.min(1, (this.charges[id] || 0) / SPIRIT_CHARGE); }
   ready(id) { return !!this.levels[id] && !this.here(id) && this.filled(id) >= 1; }
 
+  // The guardian of the link takes it in full, and the others a little.
   // A guardian gathers no charge while it is out.
   charge(link, amount) {
-    const id = this.awake.find(x => SPIRITS[x].link === link);
-    if (id && !this.here(id)) this.charges[id] = Math.min(SPIRIT_CHARGE, (this.charges[id] || 0) + amount);
+    for (const id of this.awake) {
+      if (this.here(id)) continue;
+      const share = SPIRITS[id].link === link ? amount : amount * SPIRIT_TRICKLE;
+      this.charges[id] = Math.min(SPIRIT_CHARGE, (this.charges[id] || 0) + share);
+    }
   }
 
   summon(id, battle) {
