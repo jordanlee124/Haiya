@@ -2,7 +2,11 @@
 
 A Japanese fantasy idle tower defence game for phone and PC browsers. One pagoda stands in a cherry blossom clearing, yokai never stop coming, and each run leaves jade that makes the next pagoda stronger.
 
-The twist is the **charm ring**: bolts take their element from five slots in order, and two different elements landing on one foe set off a reaction, so the order you put your charms in matters.
+The only thing to tap during a run is upgrades. Gifts, the temple bell and the charms look after themselves, at up to 10× speed.
+
+The twist is the **charm ring**: bolts take their element from five slots in order, and each charm links to the one before it. Two different elements make a reaction, two the same make a stronger bolt. The ring arranges itself to favour bosses, crowds or a balance, which you pick between runs.
+
+**Guardian spirits** answer to that order. Each of the four is charged fastest by one link (Byakko by Shatter, Suzaku by Overload, Genbu by Stasis, Seiryu by Focus), so the ring you build also decides who comes to help, and how often. They come by themselves, so there is nothing to tap.
 
 ## Run it
 
@@ -11,7 +15,7 @@ There is no build step and nothing to install.
 ```
 npm start        # then open http://localhost:8080
 npm test         # rules, saving and rewards
-npm run balance  # a bot plays 25 runs and prints how progress feels
+npm run balance  # a bot plays 40 runs, then compares charm orders
 ```
 
 ## How the code is laid out
@@ -20,11 +24,16 @@ npm run balance  # a bot plays 25 runs and prints how progress feels
 | --- | --- |
 | `src/data.js` | Every number to tune: upgrades, enemies, boons, wave scaling |
 | `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Pagoda`, `CharmRing`, `Waves`, `Enemy` and `Bolt` objects |
-| `src/battle/Element.js`, `Reaction.js` | One small subclass per element and per reaction |
-| `src/Shrine.js` | What lasts between runs: jade and permanent upgrades |
+| `src/battle/Element.js`, `Link.js` | One small subclass per element and per link between charms |
+| `src/battle/Spirit.js`, `SpiritCircle.js` | What each guardian does, and how a run charges them and calls them in |
+| `src/Shrine.js` | What lasts between runs: jade, permanent upgrades and boss relics |
+| `src/SpiritGrove.js` | Which guardians are awake, their levels and prices |
+| `src/Research.js` | Scroll shrine studies, which run on the real clock even while the game is closed |
 | `src/Game.js` | The clock, saving, and moving between runs |
-| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring) |
+| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `ScrollShrine` (studies), `Sound` (music and effects made in code), `SpiritHud`, `SpiritPanel` and `SpiritView` for the guardians |
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 
-Progress is saved in the browser it was played in.
+Progress is saved in the browser it was played in. **Move save** turns it into a code to paste on another device (`src/SaveCode.js`). Loading a code replaces the save there and keeps the old one, so it can be undone. New saved data goes in `Game.snapshot()`, which codes use too.
+
+While you are away the pagoda gathers a fifth of your best run's jade rate, for 10 minutes per best wave, up to 8 hours (`Shrine.keepVigil`).

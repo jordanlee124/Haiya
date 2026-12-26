@@ -1,14 +1,24 @@
+import { PLANS } from './data.js';
 import { Battle, STEP } from './battle/Battle.js';
 import { Shrine } from './Shrine.js';
+import { Research } from './Research.js';
+import { SpiritGrove } from './SpiritGrove.js';
 import { SaveStore } from './SaveStore.js';
 import { Renderer } from './ui/Renderer.js';
+import { Sound } from './ui/Sound.js';
 import { Hud } from './ui/Hud.js';
 import { Panel } from './ui/Panel.js';
+import { AwayDialog } from './ui/AwayDialog.js';
+import { SaveDialog } from './ui/SaveDialog.js';
+import { ScrollShrine } from './ui/ScrollShrine.js';
+import { SpiritHud } from './ui/SpiritHud.js';
+import { SpiritPanel } from './ui/SpiritPanel.js';
 import { fmt } from './ui/format.js';
 
-const SPEEDS = [1, 2, 3];
+export const SPEEDS = [1, 2, 3, 5, 10];
 const SAVE_EVERY = 5;       // seconds
 const AWAY_AFTER = 60;      // seconds away before the vigil pays out
+const WELCOME_AFTER = 600;  // seconds away before it is worth a dialog instead of a line
 
 // Ties the rules to the screen: owns the clock, the save, and moving between runs.
 export class Game {
@@ -16,26 +26,36 @@ export class Game {
     this.store = new SaveStore();
     const saved = this.store.load();
     this.shrine = new Shrine(saved.shrine);
+    this.research = new Research(saved.research);
+    this.grove = new SpiritGrove(this.shrine, saved.spirits);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
-    this.autoDraft = !!saved.autoDraft;
+    this.autoDraft = !saved.pickGifts;
+    this.plan = Object.hasOwn(PLANS, saved.plan ?? '') ? saved.plan : 'balanced';
     this.paused = !!this.battle;
     this.owed = 0;       // simulated seconds not yet stepped
     this.sinceSave = 0;
     this.sinceUi = 0;
 
+    this.sound = new Sound(!!saved.muted);
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(this);
     this.panel = new Panel(this);
+    this.awayDialog = new AwayDialog(this);
+    this.saveDialog = new SaveDialog(this);
+    this.scrolls = new ScrollShrine(this);
+    this.spiritHud = new SpiritHud(this);
+    this.spiritPanel = new SpiritPanel(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { this.leftAt = Date.now(); this.save(); }
-      else { this.returnFrom(this.leftAt); this.last = undefined; }
+      if (document.hidden) { this.leftAt = Date.now(); this.save(); this.sound.sleep(); }
+      else { this.returnFrom(this.leftAt); this.leftAt = undefined; this.last = undefined; if (this.sound.audio) this.sound.wake(); }
     });
+    for (const type of ['click', 'keydown']) addEventListener(type, () => this.sound.wake(), true);
     addEventListener('pagehide', () => this.save());
     requestAnimationFrame(t => this.frame(t));
   }
@@ -44,6 +64,7 @@ export class Game {
     const dt = Math.min(0.1, (now - (this.last ?? now)) / 1000);
     this.last = now;
     this.advance(dt);
+    if (this.battle && !this.paused) { this.sound.hear(this.battle.events); this.sound.music(); }
     this.renderer.draw(this.battle, this.paused ? 0 : dt);
     this.sinceUi += dt;
     if (this.sinceUi > 0.1) { this.sinceUi = 0; this.refresh(); }
@@ -58,15 +79,17 @@ export class Game {
     while (this.owed >= STEP) {
       this.owed -= STEP;
       this.battle.step();
-      if (this.battle.draft && this.autoDraft) this.battle.autoDraft();
+      if (this.battle.draft && this.autoDraft) this.takeGift();
       if (this.battle.over) { this.endRun(); return; }
     }
   }
 
-  refresh() { this.hud.update(); this.panel.update(); }
+  refresh() { for (const part of [this.hud, this.panel, this.spiritHud, this.spiritPanel, this.scrolls]) part.update(); }
 
   begin() {
-    this.battle = new Battle(this.shrine.levels);
+    this.battle = new Battle(this.shrine.levels, undefined, {
+      relics: this.shrine.relics, plan: this.plan, research: this.research.levels, spirits: this.grove.levels,
+    });
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -74,6 +97,7 @@ export class Game {
   }
 
   endRun() {
+    this.sound.play('fall');
     const result = this.shrine.bank(this.battle);
     this.battle = null;
     this.paused = false;
@@ -86,22 +110,37 @@ export class Game {
     const seconds = (Date.now() - time) / 1000;
     if (!(seconds > AWAY_AFTER)) return;
     const jade = this.shrine.keepVigil(seconds);
-    if (jade) { this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`); this.save(); }
+    if (!jade) return;
+    // A run that is still going carries on without a tap, so it only gets a line.
+    const running = this.battle && !this.paused;
+    if (running || seconds < WELCOME_AFTER || document.querySelector('dialog[open]')) this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`);
+    else this.awayDialog.show({ seconds, jade, full: seconds >= this.shrine.vigilSeconds }, this.shrine, !!this.battle);
+    this.store.save({ ...this.snapshot(), at: Date.now() });
   }
 
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
-  cycleSpeed() { this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); }
+  setSpeed(speed) { this.speed = speed; this.save(); this.refresh(); }
+  setPlan(plan) { this.plan = plan; this.save(); this.refresh(); }
+  takeGift() { this.hud.toast(this.hud.giftText(this.battle.autoDraft())); this.sound.play('gift'); }
   setAutoDraft(on) {
     this.autoDraft = on;
-    if (on && this.battle?.draft && !this.paused) this.battle.autoDraft();
+    if (on && this.battle?.draft && !this.paused) this.takeGift();
     this.refresh();
   }
-  chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.refresh(); } }
-  bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
+  chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.sound.play('gift'); this.refresh(); } }
+
+  toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
+
+  // Everything worth keeping, as plain data. Saves and save codes both use it.
+  snapshot() {
+    const { shrine, research, battle, speed, plan, autoDraft } = this;
+    // A tab closed while hidden was left when it was hidden, not when it closed.
+    const at = this.leftAt ?? Date.now();
+    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, battle, speed, plan, pickGifts: !autoDraft, muted: this.sound.muted, at }));
+  }
 
   save() {
     this.sinceSave = 0;
-    const { shrine, battle, speed, autoDraft } = this;
-    this.store.save({ shrine, battle, speed, autoDraft, at: Date.now() });
+    this.store.save(this.snapshot());
   }
 }

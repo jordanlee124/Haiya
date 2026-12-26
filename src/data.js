@@ -7,6 +7,7 @@ export const SPAWN_RADIUS = 300;
 export const TOWER_RADIUS = 26;
 export const BOSS_EVERY = 10;
 export const BELL_COOLDOWN = 40;
+export const BELL_CROWD = 7; // foes in sight that make the bell ring
 
 // value(level): level is permanent levels plus levels bought in this run.
 // ki: first cost inside a run. jade: first cost between runs.
@@ -35,15 +36,51 @@ export const BOONS = {
   tithe:        { name: 'Lucky cat',     stat: 'tithe',  each: 0.2,  does: '+20% jade this run' },
 };
 
-export const ENEMIES = {
-  kappa:   { hp: 1,    dmg: 1,   speed: 26, size: 11, ki: 2.2, reach: 0,  from: 1 },
-  kitsune: { hp: 0.6,  dmg: 0.8, speed: 52, size: 12, ki: 2.4, reach: 0,  from: 3 },
-  oni:     { hp: 4.5,  dmg: 2.5, speed: 15, size: 18, ki: 6,   reach: 0,  from: 5 },
-  lantern: { hp: 1.2,  dmg: 1.2, speed: 24, size: 12, ki: 4,   reach: 85, from: 7 },
-  boss:    { hp: 22,   dmg: 6,   speed: 12, size: 30, ki: 40,  reach: 0,  from: 10 },
+// Each boss passed for the first time leaves a relic that multiplies these for good.
+export const RELIC = { damage: 1.2, health: 1.2, tithe: 1.15 };
+export const relicsFor = bestWave => Math.max(0, Math.floor((bestWave - 1) / BOSS_EVERY));
+
+// Studies in the scroll shrine. They take real time, and finished ones help from the next run.
+// minutes and jade are for the first level. stat: the pagoda stat that value multiplies, if any.
+export const RESEARCH = {
+  offering:  { name: 'Offering bowl',  does: 'Ki at the start', max: 15, minutes: 2,  timeGrowth: 1.6, jade: 20,  jadeGrowth: 1.6, value: l => 30 + 25 * l, show: 'num' },
+  ink:       { name: 'Black ink',      does: 'Bolt damage',     max: 20, minutes: 5,  timeGrowth: 1.4, jade: 30,  jadeGrowth: 1.5, value: l => 1 + 0.06 * l, show: 'mult', stat: 'damage' },
+  cedar:     { name: 'Cedar beams',    does: 'Pagoda health',   max: 20, minutes: 5,  timeGrowth: 1.4, jade: 30,  jadeGrowth: 1.5, value: l => 1 + 0.06 * l, show: 'mult', stat: 'health' },
+  seals:     { name: 'Joined seals',   does: 'Charm links',     max: 15, minutes: 8,  timeGrowth: 1.5, jade: 45,  jadeGrowth: 1.6, value: l => 1 + 0.05 * l, show: 'mult' },
+  bell:      { name: 'Bell casting',   does: 'Bell ready in',   max: 12, minutes: 10, timeGrowth: 1.6, jade: 40,  jadeGrowth: 1.7, value: l => BELL_COOLDOWN - 1.5 * l, show: 'secs' },
+  coins:     { name: 'Shrine ledger',  does: 'Jade earned',     max: 15, minutes: 15, timeGrowth: 1.5, jade: 60,  jadeGrowth: 1.6, value: l => 1 + 0.04 * l, show: 'mult', stat: 'tithe' },
+  lamps:     { name: 'Night lamps',    does: 'Study time',      max: 10, minutes: 20, timeGrowth: 1.7, jade: 80,  jadeGrowth: 1.8, value: l => 0.96 ** l, show: 'pct' },
 };
-export const enemyHp = w => 9 * 1.115 ** (w - 1) * (1 + 0.06 * (w - 1));
+export const SCRIBES = [0, 25, 60]; // best wave needed for each scribe; one study each
+
+// How the charm ring arranges itself: what each kind of link is worth to a plan.
+export const PLANS = {
+  balanced: { name: 'Balanced', worth: { shatter: 1.2, overload: 1.1, focus: 0.9, stasis: 0.6 } },
+  bosses:   { name: 'Bosses',   worth: { shatter: 3, focus: 1.2, overload: 1, stasis: 0.5 } },
+  crowds:   { name: 'Crowds',   worth: { overload: 3, shatter: 1, stasis: 0.8, focus: 0.6 } },
+};
+
+// big: Shatter hits it twice as hard. hide: share of other damage it ignores.
+// free: cannot be slowed or frozen. from: first wave it appears in.
+export const ENEMIES = {
+  kappa:    { hp: 1,    dmg: 1,   speed: 26, size: 11, ki: 2.2, reach: 0,  from: 1 },
+  kitsune:  { hp: 0.6,  dmg: 0.8, speed: 52, size: 12, ki: 2.4, reach: 0,  from: 3 },
+  oni:      { hp: 4.5,  dmg: 2.5, speed: 15, size: 18, ki: 6,   reach: 0,  from: 5, big: true },
+  lantern:  { hp: 1.2,  dmg: 1.2, speed: 24, size: 12, ki: 4,   reach: 85, from: 7 },
+  tengu:    { hp: 1.6,  dmg: 1.6, speed: 40, size: 14, ki: 5,   reach: 0,  from: 16, free: true },
+  nurikabe: { hp: 4,    dmg: 3,   speed: 11, size: 20, ki: 9,   reach: 0,  from: 26, big: true, hide: 0.5 },
+  boss:     { hp: 22,   dmg: 6,   speed: 12, size: 30, ki: 40,  reach: 0,  from: 10, big: true },
+};
+export const enemyHp = w => 11 * 1.12 ** (w - 1) * (1 + 0.06 * (w - 1));
 export const enemyDmg = w => 3 * 1.085 ** (w - 1) * (1 + 0.04 * (w - 1));
 export const enemyCount = w => Math.min(34, Math.floor(8 + w * 0.8));
-export const waveJade = w => 2 + 0.55 * w ** 1.15;
+export const waveJade = w => (2 + 0.55 * w ** 1.15) * 1.02 ** Math.max(0, w - 20);
 export const isDraftWave = w => w % 4 === 2; // a choice after waves 2, 6, 10...
+
+// Guardian spirits. Every linked bolt adds one shot's worth of casting time to its guardian's
+// charge, so a faster pagoda does not summon more often, but a ring full of one link does.
+export const SPIRIT_CHARGE = 10;
+export const SPIRIT_TRICKLE = 0.2; // share of each charge that reaches the other guardians, so none is ever useless
+export const SPIRIT_MAX = 10;
+export const AWAKEN_JADE = [40, 250, 2000, 15000]; // for the first guardian, the second...
+export const spiritJade = level => Math.ceil(60 * 2.2 ** (level - 1)); // to raise it from this level

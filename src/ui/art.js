@@ -24,9 +24,11 @@ export function drawCharm(c, id, x, y, height) {
   c.restore();
 }
 
-const shape = (c, fill, d) => { c.fillStyle = fill; c.fill(new Path2D(d)); };
-const line = (c, stroke, width, d) => { c.strokeStyle = stroke; c.lineWidth = width; c.lineCap = 'round'; c.stroke(new Path2D(d)); };
-const dot = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
+export const LINK_COLOURS = { focus: '#ffffff', shatter: '#8fe3ff', overload: '#ff9a4d', stasis: '#c3b1ff' };
+
+export const shape = (c, fill, d) => { c.fillStyle = fill; c.fill(new Path2D(d)); };
+export const line = (c, stroke, width, d) => { c.strokeStyle = stroke; c.lineWidth = width; c.lineCap = 'round'; c.stroke(new Path2D(d)); };
+export const dot = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
 
 // Sprites face left, stand on y = 0, and are about 40 units tall.
 export const SPRITES = {
@@ -78,6 +80,24 @@ export const SPRITES = {
     dot(c, '#fff', -3, -26, 6, 5.5); dot(c, '#d93a26', -5, -26, 3); dot(c, '#1d1a2b', -5.5, -26, 1.5);
     shape(c, '#1d1a2b', 'M-11-18Q-2-14 8-18 4-9-3-10-9-11-11-18z');
     shape(c, '#ef5a78', 'M-6-14Q0-14 2-13 2-3-3 1-8 0-6-14z');
+  },
+  // Crow-winged mountain spirit. It flies over ice.
+  tengu(c) {
+    shape(c, '#2b2f52', 'M4-22Q18-44 34-40 30-34 32-30 26-28 26-22 20-22 18-15 10-14 4-12zM-4-24Q-12-42-26-42-22-34-22-30-15-28-13-18z');
+    shape(c, '#454b7d', 'M4-22Q16-40 30-38 18-30 6-16z');
+    shape(c, '#1d1a2b', 'M-7 0h4l1-7h-5zM3 0h4L6-7H2z');
+    shape(c, '#fff6ec', 'M-10-6Q-11-22 0-23 11-22 10-6 0-2-10-6z'); shape(c, '#6a4fa0', 'M-10-12Q0-8 10-12V-5Q0-1-10-5z');
+    dot(c, '#e04a3f', -2, -29, 9, 8.5); shape(c, '#c23a30', 'M-8-30-25-32-24-28-8-25z');
+    dot(c, '#fff', -6, -32, 2.2); dot(c, '#1d1a2b', -7, -32, 1.1); line(c, '#fff', 2, 'M-9-36-3-35M-5-22 3-22');
+    shape(c, '#1d1a2b', 'M-7-37H2L0-43H-5z');
+  },
+  // Nurikabe: a walking wall.
+  nurikabe(c) {
+    shape(c, '#6f6a66', 'M-13 0h9v-7h-9zM4 0h9v-7H4z');
+    shape(c, '#a8a29b', 'M-20-5-19-42Q0-47 19-42L20-5Q0-1-20-5z'); shape(c, '#857f79', 'M9-44Q15-43 19-42L20-5 8-3z');
+    line(c, '#857f79', 1.5, 'M-19-15H8M-19-33H9M-8-15V-4M0-44V-33'); shape(c, '#7fae5c', 'M-19-42Q-8-46-2-45-6-39-9-41-13-36-19-37z');
+    dot(c, '#fff', -9, -26, 3.5); dot(c, '#fff', 3, -26, 3.5); dot(c, '#1d1a2b', -10, -26, 1.7); dot(c, '#1d1a2b', 2, -26, 1.7);
+    line(c, '#1d1a2b', 2, 'M-9-19H2');
   },
   // Gashadokuro: a giant skeleton that rises from the ground.
   boss(c) {

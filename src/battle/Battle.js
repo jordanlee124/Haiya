@@ -1,4 +1,4 @@
-import { SPAWN_RADIUS, BELL_COOLDOWN, waveJade, isDraftWave } from '../data.js';
+import { SPAWN_RADIUS, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
 import { Rng } from './Rng.js';
 import { Pagoda } from './Pagoda.js';
 import { CharmRing } from './CharmRing.js';
@@ -7,7 +7,8 @@ import { Enemy } from './Enemy.js';
 import { Bolt } from './Bolt.js';
 import { Draft } from './Draft.js';
 import { ELEMENTS } from './Element.js';
-import { reactionOf } from './Reaction.js';
+import { SpiritCircle } from './SpiritCircle.js';
+import { REACTIONS, linkOf } from './Link.js';
 
 export const STEP = 1 / 30;
 const revive = (Class, data) => Object.assign(Object.create(Class.prototype), data);
@@ -15,11 +16,13 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // One run, from the first kappa to the fall of the pagoda. Knows nothing about the
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
-  constructor(permanent = {}, seed) {
+  // What the player brings to a run beyond permanent upgrades goes in the last argument.
+  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits } = {}) {
     this.rng = new Rng(seed);
-    this.pagoda = new Pagoda(permanent);
-    this.ring = new CharmRing();
+    this.pagoda = new Pagoda(permanent, relics, research);
+    this.ring = new CharmRing(plan);
     this.waves = new Waves();
+    this.spirits = new SpiritCircle(spirits);
     this.enemies = [];
     this.bolts = [];
     this.draft = null;
@@ -29,7 +32,7 @@ export class Battle {
     this.nextId = 1;
     this.castIn = 0;
     this.bellIn = 0;
-    this.stats = { kills: 0, shatter: 0, overload: 0, stasis: 0 };
+    this.stats = { kills: 0, focus: 0, shatter: 0, overload: 0, stasis: 0 };
     this.events = []; // one-off effects for the renderer, which empties the list
   }
 
@@ -41,6 +44,7 @@ export class Battle {
     b.pagoda = revive(Pagoda, data.pagoda);
     b.ring = revive(CharmRing, data.ring);
     b.waves = revive(Waves, data.waves);
+    b.spirits = SpiritCircle.fromJSON(data.spirits);
     b.enemies = data.enemies.map(e => revive(Enemy, e));
     b.bolts = data.bolts.map(x => revive(Bolt, x));
     b.draft = data.draft && revive(Draft, data.draft);
@@ -69,6 +73,8 @@ export class Battle {
     for (const kind of this.waves.due()) this.spawn(kind);
     this.pagoda.mend(dt);
     this.bellIn = Math.max(0, this.bellIn - dt);
+    if (this.bellNeeded) this.castBell();
+    this.spirits.tick(this, dt);
     this.moveEnemies(dt);
     this.cast(dt);
     this.moveBolts(dt);
@@ -102,8 +108,9 @@ export class Battle {
         if (e.burnT <= 0) e.burn = 0;
       }
       if (!e.alive || !e.advance(dt)) continue;
-      this.pagoda.takeHit(e.dmg);
-      this.emit({ t: 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
+      const blocked = this.spirits.here('genbu');
+      if (!blocked) this.pagoda.takeHit(e.dmg);
+      this.emit({ t: blocked ? 'blocked' : 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
       if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
     }
   }
@@ -114,7 +121,7 @@ export class Battle {
     const target = this.closestTo(0, 0, this.pagoda.stat('range'));
     if (!target) { this.castIn = 0; return; }
     this.bolts.push(new Bolt(this.ring.draw(), target.id));
-    this.castIn += 1 / this.pagoda.stat('speed');
+    this.castIn += 1 / (this.pagoda.stat('speed') * (this.spirits.here('seiryu') ? 2 : 1));
   }
 
   moveBolts(dt) {
@@ -127,26 +134,26 @@ export class Battle {
 
   land(bolt, foe) {
     const crit = this.rng.next() < this.pagoda.stat('crit');
-    const damage = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
-    const element = ELEMENTS[bolt.element];
+    const link = bolt.link ? this.linkFor(bolt) : null, force = link ? this.ring.force(link) * this.pagoda.lore('seals') : 1;
+    const base = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
+    const damage = base * (link?.boost(force) ?? 1);
     this.damage(foe, damage, crit ? 'crit' : 'bolt');
-    element.strike(this, foe, damage, this.ring.strength(element.id));
-    this.mark(foe, element, damage);
+    ELEMENTS[bolt.element].strike(this, foe, damage, this.ring.strength(bolt.element));
+    if (!link) return;
+    this.stats[link.id] = (this.stats[link.id] || 0) + 1;
+    this.spirits.charge(link.id, 1 / this.pagoda.stat('speed'));
+    if (link.id !== 'focus') this.emit({ t: 'react', x: foe.x, y: foe.y, id: link.id });
+    link.trigger(this, foe, damage, force);
   }
 
-  // Leaves an element's mark on a foe, or sets off a reaction with the mark already there.
-  mark(foe, element, damage) {
-    const held = foe.mark, reaction = held && reactionOf(held, element.id);
-    if (!reaction) { foe.setMark(element.id); return; }
-    foe.setMark(null);
-    this.stats[reaction.id]++;
-    this.emit({ t: 'react', x: foe.x, y: foe.y, id: reaction.id });
-    reaction.trigger(this, foe, damage, this.ring.strength(held) + this.ring.strength(element.id) - 1);
+  linkFor({ element, link }) {
+    if (link === 'focus') return linkOf(element, element);
+    return REACTIONS.find(r => r.id === link);
   }
 
   damage(foe, amount, how) {
     if (!foe.alive) return;
-    const dealt = foe.hurt(amount);
+    const dealt = foe.hurt(amount, how);
     if (how !== 'burn') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
     if (foe.alive) return;
     this.stats.kills++;
@@ -155,9 +162,16 @@ export class Battle {
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
   }
 
+  // The bell rings itself when a crowd is close, or when the pagoda is in trouble.
+  get bellNeeded() {
+    if (this.bellIn > 0) return false;
+    const close = this.foesNear(0, 0, this.pagoda.stat('range')).length;
+    return close >= BELL_CROWD || (close > 0 && this.pagoda.hp < this.pagoda.stat('health') / 2);
+  }
+
   castBell() {
     if (this.bellIn > 0 || this.over || this.draft) return false;
-    this.bellIn = BELL_COOLDOWN;
+    this.bellIn = this.pagoda.lore('bell');
     const r = this.pagoda.stat('range');
     this.emit({ t: 'bell', r });
     for (const e of this.foesNear(0, 0, r)) {
@@ -168,10 +182,12 @@ export class Battle {
   }
 
   chooseDraft(index) {
-    if (!this.draft?.options[index]) return;
+    const gift = this.draft?.options[index];
+    if (!gift) return null;
     this.draft.apply(index, this);
     this.draft = null;
+    return gift;
   }
 
-  autoDraft() { this.chooseDraft(this.draft.suggest(this.ring)); }
+  autoDraft() { return this.chooseDraft(this.draft.suggest(this.ring)); }
 }

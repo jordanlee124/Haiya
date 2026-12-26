@@ -18,6 +18,11 @@ export class Draft {
 
   constructor(options = []) { this.options = options; }
 
+  get isValid() {
+    return this.options.length > 0 && this.options.every(({ kind, id }) =>
+      (['charm', 'empower'].includes(kind) && Object.hasOwn(ELEMENTS, id)) || (kind === 'boon' && Object.hasOwn(BOONS, id)));
+  }
+
   offer(kind, id) {
     if (!this.options.some(o => o.kind === kind && o.id === id)) this.options.push({ kind, id });
   }
@@ -29,9 +34,9 @@ export class Draft {
     if (kind === 'boon') battle.pagoda.addBoon(id);
   }
 
-  // The pick made for players who turn on automatic choices: sensible, not optimal.
+  // The gift taken when nobody chooses: the charm that suits the ring's plan best, then power, then a boon.
   suggest(ring) {
-    const score = ({ kind, id }) => ({ charm: 10 - ring.count(id), empower: 4 + ring.count(id), boon: 3 })[kind];
+    const score = ({ kind, id }) => (kind === 'charm' ? 100 + ring.worthWith(id) : kind === 'empower' ? 4 + ring.count(id) : 3);
     const scores = this.options.map(score);
     return scores.indexOf(Math.max(...scores));
   }
