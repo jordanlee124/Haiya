@@ -22,8 +22,8 @@ export class Bot {
     return ids.length > 0 && research.start(ids[0], shrine, now);
   }
 
-  play(permanent, { seed, relics, plan, research, spirits, ring, maxWave = 400 } = {}) {
-    const battle = new Battle(permanent, seed, { relics, plan, research, spirits });
+  play(permanent, { seed, relics, plan, research, spirits, realm, ring, maxWave = 400 } = {}) {
+    const battle = new Battle(permanent, seed, { relics, plan, research, spirits, realm });
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
@@ -36,13 +36,14 @@ export class Bot {
   }
 }
 
-// Studies here only run while the bot plays. A person's also run between sessions.
+// The bot always goes to the hardest open realm. Studies here only run while it plays. A person's also run between sessions.
 function campaign(bot, runs) {
   const shrine = new Shrine(), research = new Research(), grove = new SpiritGrove(shrine);
   let total = 0;
-  console.log('run  wave  relics  minutes    jade  hours so far  studies  guardians');
+  console.log('run  realm   wave  relics  minutes    jade  hours so far  studies  guardians');
   for (let r = 1; r <= runs; r++) {
-    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics, research: research.levels, spirits: grove.levels }), minutes = b.time / 60;
+    const realm = shrine.openRealms.at(-1);
+    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics, research: research.levels, spirits: grove.levels, realm }), minutes = b.time / 60;
     const { jade } = shrine.bank(b);
     total += minutes;
     const now = total * 60000;
@@ -51,7 +52,7 @@ function campaign(bot, runs) {
     for (const id of Object.keys(SPIRITS)) if (!grove.level(id) || shrine.jade > 3 * grove.cost(id)) grove.buy(id);
     while (bot.shop(shrine));
     const studies = Object.values(research.levels).reduce((a, b) => a + b, 0);
-    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8), String(studies).padStart(12), `  ${Object.entries(grove.levels).map(e => e.join(' ')).join(', ')}`);
+    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), realm.padStart(6), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8), String(studies).padStart(12), `  ${Object.entries(grove.levels).map(e => e.join(' ')).join(', ')}`);
   }
 }
 

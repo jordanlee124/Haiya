@@ -125,7 +125,7 @@ test('the shrine banks a run, and its vigil lasts 10 minutes per best wave up to
   const s = new Shrine(), b = new Battle({}, 1);
   Object.assign(b, { jade: 120.9, time: 120 });
   b.waves.number = 9;
-  assert.deepEqual(s.bank(b), { jade: 120, record: true, wave: 9, relics: 0 });
+  assert.deepEqual(s.bank(b), { jade: 120, record: true, wave: 9, realm: 'vale', relics: 0, opened: undefined });
   const day = s.keepVigil(86400);
   assert.equal(day, 90 * 60 * 0.2);
   assert.equal(s.keepVigil(-50), 0);

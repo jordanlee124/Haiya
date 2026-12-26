@@ -1,4 +1,4 @@
-import { SPAWN_RADIUS, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
+import { ENEMIES, REALMS, SPAWN_RADIUS, CALL_EVERY, CALL_LIMIT, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
 import { Rng } from './Rng.js';
 import { Pagoda } from './Pagoda.js';
 import { CharmRing } from './CharmRing.js';
@@ -16,12 +16,13 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // One run, from the first kappa to the fall of the pagoda. Knows nothing about the
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
-  // What the player brings to a run beyond permanent upgrades goes in the last argument.
-  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits } = {}) {
+  // What the player brings to a run beyond permanent upgrades goes in the last argument, with where it is.
+  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits, realm = 'vale' } = {}) {
+    this.realm = realm;
     this.rng = new Rng(seed);
     this.pagoda = new Pagoda(permanent, relics, research);
     this.ring = new CharmRing(plan);
-    this.waves = new Waves();
+    this.waves = new Waves(realm);
     this.spirits = new SpiritCircle(spirits);
     this.enemies = [];
     this.bolts = [];
@@ -40,6 +41,7 @@ export class Battle {
 
   static fromJSON(data) {
     const b = revive(Battle, data);
+    b.realm ??= 'vale'; // runs saved before there were realms
     b.rng = revive(Rng, data.rng);
     b.pagoda = revive(Pagoda, data.pagoda);
     b.ring = revive(CharmRing, data.ring);
@@ -92,16 +94,35 @@ export class Battle {
     this.emit({ t: 'wave', wave: this.wave });
   }
 
-  earnJade(n) { this.jade += n * this.pagoda.stat('tithe'); }
+  earnJade(n) { this.jade += n * this.pagoda.stat('tithe') * REALMS[this.realm].jade; }
 
   spawn(kind) {
     const a = this.rng.next() * Math.PI * 2;
-    this.enemies.push(Enemy.spawn(this.nextId++, kind, this.wave, Math.cos(a) * SPAWN_RADIUS, Math.sin(a) * SPAWN_RADIUS));
+    this.arrive(kind, Math.cos(a) * SPAWN_RADIUS, Math.sin(a) * SPAWN_RADIUS);
+  }
+
+  // Puts a foe on the field, or a pack of them side by side.
+  arrive(kind, x, y) {
+    const d = Math.hypot(x, y) || 1, { pack = 1 } = ENEMIES[kind];
+    for (let i = 0; i < pack; i++) {
+      const side = (i - (pack - 1) / 2) * 24;
+      this.enemies.push(Enemy.spawn(this.nextId++, kind, this.wave, x - (y / d) * side, y + (x / d) * side, this.realm));
+    }
+  }
+
+  // A boss with a brood calls more of it for as long as it lives.
+  callBrood(boss, dt) {
+    boss.callIn -= dt;
+    if (boss.callIn > 0 || this.enemies.filter(e => e.kind === boss.type.calls).length > CALL_LIMIT) return;
+    boss.callIn = CALL_EVERY;
+    this.arrive(boss.type.calls, boss.x, boss.y);
+    this.emit({ t: 'call', x: boss.x, y: boss.y });
   }
 
   moveEnemies(dt) {
     const thorns = this.pagoda.stat('thorns');
-    for (const e of this.enemies) {
+    for (const e of [...this.enemies]) {
+      if (e.type.calls && e.alive) this.callBrood(e, dt);
       if (e.burnT > 0) {
         this.damage(e, e.burn * dt, 'burn');
         e.burnT -= dt;
@@ -112,6 +133,7 @@ export class Battle {
       if (!blocked) this.pagoda.takeHit(e.dmg);
       this.emit({ t: blocked ? 'blocked' : 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
       if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
+      if (e.type.crash && e.alive) { e.hp = 0; this.emit({ t: 'die', x: e.x, y: e.y, kind: e.kind }); }
     }
   }
 
@@ -121,7 +143,13 @@ export class Battle {
     const target = this.closestTo(0, 0, this.pagoda.stat('range'));
     if (!target) { this.castIn = 0; return; }
     this.bolts.push(new Bolt(this.ring.draw(), target.id));
-    this.castIn += 1 / (this.pagoda.stat('speed') * (this.spirits.here('seiryu') ? 2 : 1));
+    this.castIn += 1 / (this.pagoda.stat('speed') * this.chill * (this.spirits.here('seiryu') ? 2 : 1));
+  }
+
+  // Below 1 while a chilling boss is in sight.
+  get chill() {
+    const boss = this.enemies.find(e => e.type.chill && e.alive);
+    return boss && boss.distance < this.pagoda.stat('range') ? boss.type.chill : 1;
   }
 
   moveBolts(dt) {
@@ -155,6 +183,7 @@ export class Battle {
     if (!foe.alive) return;
     const dealt = foe.hurt(amount, how);
     if (how !== 'burn') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
+    if (foe.rise()) this.emit({ t: 'rise', x: foe.x, y: foe.y });
     if (foe.alive) return;
     this.stats.kills++;
     this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty');
