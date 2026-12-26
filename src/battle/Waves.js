@@ -6,8 +6,6 @@ export class Waves {
 
   get progress() { return Math.min(1, this.clock / WAVE_SECONDS); }
 
-  get bossNext() { return (this.number + 1) % BOSS_EVERY === 0; }
-
   // Returns true when it is time for the next wave.
   tick(dt) { this.clock += dt; return this.clock >= WAVE_SECONDS; }
 

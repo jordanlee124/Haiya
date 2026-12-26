@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Haiya pagoda defence</title>
-<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player buys upgrades, orders elemental paper charms in a ring to choose what each bolt does, and spends jade on permanent upgrades between runs. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
+<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades: elemental paper charms arrange themselves, gifts and the temple bell work on their own, and the game runs at up to ten times speed. Between runs the player spends jade on permanent upgrades. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Potta+One&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,16 +14,15 @@
     <canvas id="field"></canvas>
 
     <div id="top">
-      <div id="waveBox"><b id="wave">Wave 1</b> <span id="bossNext">Boss next</span><i class="bar"><i id="waveBar"></i></i></div>
+      <div id="waveBox"><b id="wave">Wave 1</b><i class="bar"><i id="waveBar"></i></i></div>
       <div id="hpBox"><i class="bar"><i id="hpBar"></i></i><span id="hpText"></span></div>
       <div id="controls">
-        <button id="speed" aria-label="Game speed">1×</button>
+        <button id="speed" aria-label="Game speed" aria-expanded="false">1×</button>
         <button id="sound" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l6 5V4L7 9z"/><path class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="no" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 9 6 6m0-6-6 6"/></svg></button>
         <button id="pause" aria-label="Pause">Pause</button>
       </div>
+      <div id="speeds" role="group" aria-label="Choose game speed" hidden><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button><button data-speed="5">5×</button><button data-speed="10">10×</button></div>
     </div>
-
-    <button id="bell"><i id="bellFill"></i><span id="bellText">Bell</span></button>
 
     <div id="home" class="over">
       <h1>Haiya</h1>
@@ -34,14 +33,13 @@
     <div id="draft" class="over" hidden>
       <h2>Choose a gift</h2>
       <div id="options"></div>
-      <label><input type="checkbox" id="auto"> Choose for me from now on</label>
     </div>
 
     <div id="paused" class="over" hidden>
       <h2>Paused</h2>
       <button id="resume" class="main">Resume</button>
       <button id="retreat">Retreat and keep jade</button>
-      <label><input type="checkbox" id="auto2"> Choose gifts for me</label>
+      <label><input type="checkbox" id="pick"> Let me choose gifts</label>
     </div>
     <p id="toast" role="status"></p>
   </section>
@@ -50,6 +48,10 @@
     <div id="ringBox">
       <div id="ring" role="group" aria-label="Charm ring, in firing order"></div>
       <p id="ringText"></p>
+    </div>
+    <div id="planBox">
+      <p>Charms arrange themselves to favour:</p>
+      <div id="plans" role="group" aria-label="What charms favour"></div>
     </div>
     <div id="purse">
       <span id="money"></span><span id="jadeMoney"></span>

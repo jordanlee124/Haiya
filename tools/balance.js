@@ -21,7 +21,6 @@ export class Bot {
       battle.events.length = 0;
       if (battle.draft) { if (ring) battle.draft = null; else battle.autoDraft(); }
       if (tick % 15) continue;
-      if (battle.enemies.length > 8) battle.castBell();
       this.shop(battle.pagoda);
     }
     return battle;

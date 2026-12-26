@@ -1,4 +1,4 @@
-import { SPAWN_RADIUS, BELL_COOLDOWN, waveJade, isDraftWave } from '../data.js';
+import { SPAWN_RADIUS, BELL_COOLDOWN, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
 import { Rng } from './Rng.js';
 import { Pagoda } from './Pagoda.js';
 import { CharmRing } from './CharmRing.js';
@@ -15,10 +15,10 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // One run, from the first kappa to the fall of the pagoda. Knows nothing about the
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
-  constructor(permanent = {}, seed, relics = 0) {
+  constructor(permanent = {}, seed, relics = 0, plan) {
     this.rng = new Rng(seed);
     this.pagoda = new Pagoda(permanent, relics);
-    this.ring = new CharmRing();
+    this.ring = new CharmRing(plan);
     this.waves = new Waves();
     this.enemies = [];
     this.bolts = [];
@@ -69,6 +69,7 @@ export class Battle {
     for (const kind of this.waves.due()) this.spawn(kind);
     this.pagoda.mend(dt);
     this.bellIn = Math.max(0, this.bellIn - dt);
+    if (this.bellNeeded) this.castBell();
     this.moveEnemies(dt);
     this.cast(dt);
     this.moveBolts(dt);
@@ -154,6 +155,13 @@ export class Battle {
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
   }
 
+  // The bell rings itself when a crowd is close, or when the pagoda is in trouble.
+  get bellNeeded() {
+    if (this.bellIn > 0) return false;
+    const close = this.foesNear(0, 0, this.pagoda.stat('range')).length;
+    return close >= BELL_CROWD || (close > 0 && this.pagoda.hp < this.pagoda.stat('health') / 2);
+  }
+
   castBell() {
     if (this.bellIn > 0 || this.over || this.draft) return false;
     this.bellIn = BELL_COOLDOWN;
@@ -167,10 +175,12 @@ export class Battle {
   }
 
   chooseDraft(index) {
-    if (!this.draft?.options[index]) return;
+    const gift = this.draft?.options[index];
+    if (!gift) return null;
     this.draft.apply(index, this);
     this.draft = null;
+    return gift;
   }
 
-  autoDraft() { this.chooseDraft(this.draft.suggest(this.ring)); }
+  autoDraft() { return this.chooseDraft(this.draft.suggest(this.ring)); }
 }

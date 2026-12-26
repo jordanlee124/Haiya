@@ -39,18 +39,10 @@ button:disabled { cursor: default; }
 #hpBar { background: var(--red); }
 #hpText { position: absolute; inset: 0; text-align: center; font: 700 14px/20px 'Zen Kaku Gothic New', sans-serif; }
 #controls { display: flex; gap: 8px; grid-column: 2; grid-row: 1; }
-#bossNext { background: var(--red); border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
 #sound { padding: 0; width: 44px; display: grid; place-items: center; }
 #sound svg { width: 24px; height: 24px; }
 #sound .no, #sound.off .on { display: none; } #sound.off .no { display: block; }
 #controls button { background: #1b2350dd; }
-
-#bell {
-  position: absolute; right: 12px; bottom: 12px; width: 76px; height: 76px; border-radius: 50%; padding: 0;
-  overflow: hidden; background: #1b2350; border: 3px solid var(--pink);
-}
-#bellFill { position: absolute; inset: 0; background: var(--red); transform-origin: bottom; }
-#bellText { position: relative; font-size: 18px; }
 
 .over {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -75,20 +67,25 @@ svg.charm { width: 36px; height: 48px; flex: none; }
 #panel { background: var(--panel); display: flex; flex-direction: column; padding: 10px 12px 0; gap: 8px; }
 #ringBox { display: flex; flex-direction: column; gap: 6px; }
 #ring { display: flex; justify-content: space-between; }
-#ring button {
+#ring .slot {
   width: 44px; height: 52px; padding: 0; border-radius: 8px; background: var(--deep); border: 2px solid transparent;
   display: grid; place-items: center; position: relative;
 }
 /* the link from the charm before, coloured by what it does */
-#ring button::before {
+#ring .slot::before {
   content: ''; position: absolute; right: calc(100% + 5px); top: 50%; width: 14px; height: 14px; margin-top: -7px;
   border-radius: 50%; background: var(--link, transparent);
 }
 #ring { padding-left: 24px; }
-#ring button.next { border-color: var(--pink); }
-#ring button.held { border-color: #fff; background: var(--red); }
+#ring .slot.next { border-color: var(--pink); }
 #ring svg { width: 30px; height: 40px; }
 #ringText { font-size: 14px; line-height: 1.2; color: var(--soft); }
+#speeds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#speeds button { background: #1b2350dd; padding: 0; }
+#planBox p { font-size: 14px; color: var(--soft); margin-bottom: 6px; }
+#plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#plans button { background: var(--deep); color: var(--soft); padding: 0 4px; }
+#speeds button[aria-pressed=true], #plans button[aria-pressed=true] { background: var(--red); color: #fff; }
 #purse { display: flex; align-items: center; gap: 16px; font-size: 18px; font-weight: 800; }
 #purse span:empty { display: none; }
 #money { color: var(--pink); } #jadeMoney { color: #92e6b8; }
@@ -110,10 +107,11 @@ svg.charm { width: 36px; height: 48px; flex: none; }
 @keyframes pop { 50% { transform: scale(.96); } }
 
 #toast {
-  position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 5;
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 5;
   background: var(--ink); color: #1b2350; font-weight: 700; padding: 10px 18px; border-radius: 10px;
   opacity: 0; transition: opacity .25s; pointer-events: none;
 }
+#home:not([hidden]) ~ #toast { bottom: 100px; }
 #toast.on { opacity: 1; }
 
 @media (min-width: 860px), (orientation: landscape) and (max-height: 520px) {
@@ -124,7 +122,7 @@ svg.charm { width: 36px; height: 48px; flex: none; }
   #controls { grid-column: 3; }
 }
 @media (min-width: 860px) and (min-height: 521px) {
-  #ring button { width: 60px; height: 64px; } #ring svg { width: 39px; height: 52px; }
+  #ring .slot { width: 60px; height: 64px; } #ring svg { width: 39px; height: 52px; }
   #ringText { font-size: 15px; min-height: 2.7em; }
   #tabs { display: none; }
   .group, .group h3 { display: grid; }
