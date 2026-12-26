@@ -18,6 +18,11 @@ export class Draft {
 
   constructor(options = []) { this.options = options; }
 
+  get isValid() {
+    return this.options.length > 0 && this.options.every(({ kind, id }) =>
+      (['charm', 'empower'].includes(kind) && Object.hasOwn(ELEMENTS, id)) || (kind === 'boon' && Object.hasOwn(BOONS, id)));
+  }
+
   offer(kind, id) {
     if (!this.options.some(o => o.kind === kind && o.id === id)) this.options.push({ kind, id });
   }

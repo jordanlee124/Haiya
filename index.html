@@ -27,7 +27,9 @@
     <div id="home" class="over">
       <h1>Haiya</h1>
       <p id="homeText"></p>
+      <p id="vigilText"></p>
       <button id="begin" class="main">Begin the watch</button>
+      <button id="move">Move save</button>
     </div>
 
     <div id="draft" class="over" hidden>
@@ -39,6 +41,7 @@
       <h2>Paused</h2>
       <button id="resume" class="main">Resume</button>
       <button id="retreat">Retreat and keep jade</button>
+      <button id="move2">Move save</button>
       <label><input type="checkbox" id="pick"> Let me choose gifts</label>
     </div>
     <p id="toast" role="status"></p>
@@ -65,6 +68,32 @@
     <div id="list"></div>
   </section>
 </main>
+
+<dialog id="away" aria-labelledby="awayTitle">
+  <h2 id="awayTitle">Welcome back</h2>
+  <p id="awayTime"></p>
+  <b id="awayJade"></b>
+  <p id="awayFull" class="quiet"></p>
+  <form method="dialog"><button id="awayGo" class="main" autofocus></button></form>
+</dialog>
+
+<dialog id="saves" aria-labelledby="savesTitle">
+  <h2 id="savesTitle" tabindex="-1" autofocus>Move your save</h2>
+  <p id="saveHere"></p>
+  <label for="codeOut">Take it to another device</label>
+  <textarea id="codeOut" readonly rows="3" spellcheck="false"></textarea>
+  <button id="copyCode">Copy code</button>
+  <p id="copyNote" class="quiet" role="status"></p>
+  <label for="codeIn">Load one here</label>
+  <textarea id="codeIn" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a code from your other device"></textarea>
+  <p id="codeNote" class="quiet" role="status"></p>
+  <button id="loadCode">Replace this device's save</button>
+  <div id="undoBox">
+    <p id="undoText" class="quiet"></p>
+    <button id="undoLoad">Go back to it</button>
+  </div>
+  <button id="savesClose">Close</button>
+</dialog>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

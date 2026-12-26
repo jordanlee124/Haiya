@@ -121,15 +121,17 @@ test('every draft offers three different choices', () => {
   assert.ok(drafts >= 6);
 });
 
-test('the shrine banks a run and caps offline jade at 8 hours', () => {
+test('the shrine banks a run, and its vigil lasts 10 minutes per best wave up to 8 hours', () => {
   const s = new Shrine(), b = new Battle({}, 1);
   Object.assign(b, { jade: 120.9, time: 120 });
   b.waves.number = 9;
   assert.deepEqual(s.bank(b), { jade: 120, record: true, wave: 9, relics: 0 });
   const day = s.keepVigil(86400);
-  assert.equal(day, 8 * 60 * 60 * 0.2);
+  assert.equal(day, 90 * 60 * 0.2);
   assert.equal(s.keepVigil(-50), 0);
   assert.equal(s.jade, 120 + day);
+  s.bestWave = 60;
+  assert.equal(s.keepVigil(86400), 8 * 60 * 60 * 0.2);
 });
 
 test('a save from the first theme still loads, with its run', () => {

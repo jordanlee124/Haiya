@@ -2,7 +2,7 @@ import { BOONS } from '../data.js';
 import { ELEMENTS } from '../battle/Element.js';
 import { REACTIONS } from '../battle/Link.js';
 import { charmSvg } from './art.js';
-import { fmt } from './format.js';
+import { fmt, fmtTime } from './format.js';
 
 const $ = id => document.getElementById(id);
 
@@ -29,6 +29,7 @@ export class Hud {
 
   key(e) {
     const { game } = this;
+    if (document.querySelector('dialog[open]')) return;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !game.battle) return;
     if (e.key === 'p' || e.key === 'Escape') game.setPaused(!game.paused);
     if (game.battle.draft && '123'.includes(e.key)) game.chooseDraft(Number(e.key) - 1);
@@ -55,6 +56,8 @@ export class Hud {
       : shrine.runs
         ? `Your best is wave ${shrine.bestWave}. Spend jade on upgrades that last, then try again.`
         : 'Hold the pagoda against endless waves. When it falls, the jade you gathered makes the next one stronger.';
+    const perHour = Math.floor(shrine.vigilPerHour);
+    $('vigilText').textContent = perHour ? `While you are away it gathers ${fmt(perHour)} jade an hour, for up to ${fmtTime(shrine.vigilSeconds)}.` : '';
   }
 
   describe({ kind, id }, ring) {

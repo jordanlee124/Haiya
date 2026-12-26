@@ -29,4 +29,6 @@ npm run balance  # a bot plays 40 runs, then compares charm orders
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 
-Progress is saved in the browser it was played in.
+Progress is saved in the browser it was played in. **Move save** turns it into a code to paste on another device (`src/SaveCode.js`). Loading a code replaces the save there and keeps the old one, so it can be undone. New saved data goes in `Game.snapshot()`, which codes use too.
+
+While you are away the pagoda gathers a fifth of your best run's jade rate, for 10 minutes per best wave, up to 8 hours (`Shrine.keepVigil`).
