@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Haiya pagoda defence</title>
-<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades: elemental paper charms arrange themselves, gifts and the temple bell work on their own, and the game runs at up to ten times speed. Between runs the player spends jade on permanent upgrades. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
+<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades: elemental paper charms arrange themselves, gifts and the temple bell work on their own, and the game runs at up to ten times speed. Between runs the player spends jade on permanent upgrades and sets tanuki scribes to long studies that finish in real time. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Potta+One&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scrolls.css">
 </head>
 <body>
 <main id="game">
@@ -24,12 +25,15 @@
       <div id="speeds" role="group" aria-label="Choose game speed" hidden><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button><button data-speed="5">5×</button><button data-speed="10">10×</button></div>
     </div>
 
+    <button id="runScrolls" class="scrollsDoor" aria-label="Scroll shrine" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fdf3de" d="M5 5h14v14H5z"/><path fill="#d63a26" d="M3 3h18v3H3zM3 18h18v3H3z"/><path stroke="#1b2350" stroke-width="1.6" stroke-linecap="round" d="M9 9h6M9 12h6M9 15h3"/></svg><span></span></button>
+
     <div id="home" class="over">
       <h1>Haiya</h1>
       <p id="homeText"></p>
       <p id="vigilText"></p>
       <button id="begin" class="main">Begin the watch</button>
       <button id="move">Move save</button>
+      <button id="homeScrolls" class="scrollsDoor" hidden><b>Scroll shrine</b><span></span></button>
     </div>
 
     <div id="draft" class="over" hidden>
@@ -93,6 +97,20 @@
     <button id="undoLoad">Go back to it</button>
   </div>
   <button id="savesClose">Close</button>
+</dialog>
+
+<dialog id="scrolls" aria-labelledby="scrollsTitle">
+  <header>
+    <h2 id="scrollsTitle">Scroll shrine</h2>
+    <span id="scrollsJade"></span>
+    <button id="scrollsClose">Close</button>
+  </header>
+  <div id="desks"></div>
+  <section id="shelf" aria-label="Scrolls to study">
+    <p id="scrollsText" role="status"></p>
+    <label><input type="checkbox" id="carryOn"> Scribes start the next level by themselves</label>
+    <div id="scrollList"></div>
+  </section>
 </dialog>
 <script type="module" src="src/main.js"></script>
 </body>

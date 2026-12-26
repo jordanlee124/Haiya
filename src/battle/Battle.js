@@ -1,4 +1,4 @@
-import { SPAWN_RADIUS, BELL_COOLDOWN, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
+import { SPAWN_RADIUS, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
 import { Rng } from './Rng.js';
 import { Pagoda } from './Pagoda.js';
 import { CharmRing } from './CharmRing.js';
@@ -15,9 +15,9 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // One run, from the first kappa to the fall of the pagoda. Knows nothing about the
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
-  constructor(permanent = {}, seed, relics = 0, plan) {
+  constructor(permanent = {}, seed, relics = 0, plan, research = {}) {
     this.rng = new Rng(seed);
-    this.pagoda = new Pagoda(permanent, relics);
+    this.pagoda = new Pagoda(permanent, relics, research);
     this.ring = new CharmRing(plan);
     this.waves = new Waves();
     this.enemies = [];
@@ -128,7 +128,7 @@ export class Battle {
 
   land(bolt, foe) {
     const crit = this.rng.next() < this.pagoda.stat('crit');
-    const link = bolt.link ? this.linkFor(bolt) : null, force = link ? this.ring.force(link) : 1;
+    const link = bolt.link ? this.linkFor(bolt) : null, force = link ? this.ring.force(link) * this.pagoda.lore('seals') : 1;
     const base = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
     const damage = base * (link?.boost(force) ?? 1);
     this.damage(foe, damage, crit ? 'crit' : 'bolt');
@@ -164,7 +164,7 @@ export class Battle {
 
   castBell() {
     if (this.bellIn > 0 || this.over || this.draft) return false;
-    this.bellIn = BELL_COOLDOWN;
+    this.bellIn = this.pagoda.lore('bell');
     const r = this.pagoda.stat('range');
     this.emit({ t: 'bell', r });
     for (const e of this.foesNear(0, 0, r)) {

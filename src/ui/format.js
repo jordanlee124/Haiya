@@ -19,5 +19,16 @@ export const showStat = {
   rate: v => `${v.toFixed(2)}/s`,
   persec: v => `${fmt(v)}/s`,
   pct: v => `${(v * 100).toFixed(v < 0.995 && (v * 100) % 1 > 0.05 ? 1 : 0)}%`,
+  secs: v => `${v}s`,
   mult: v => `×${v.toFixed(2)}`,
 };
+
+// Two units at most: 2d 4h, 3h 20m, 4m 10s.
+export function fmtTime(ms) {
+  const s = Math.max(1, Math.ceil(ms / 1000));
+  const two = (big, a, small, b) => (small ? `${big}${a} ${small}${b}` : `${big}${a}`);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return two(Math.floor(s / 60), 'm', s % 60, 's');
+  if (s < 86400) return two(Math.floor(s / 3600), 'h', Math.floor(s / 60) % 60, 'm');
+  return two(Math.floor(s / 86400), 'd', Math.floor(s / 3600) % 24, 'h');
+}

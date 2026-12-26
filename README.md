@@ -24,8 +24,9 @@ npm run balance  # a bot plays 40 runs, then compares charm orders
 | `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Pagoda`, `CharmRing`, `Waves`, `Enemy` and `Bolt` objects |
 | `src/battle/Element.js`, `Link.js` | One small subclass per element and per link between charms |
 | `src/Shrine.js` | What lasts between runs: jade, permanent upgrades and boss relics |
+| `src/Research.js` | Scroll shrine studies, which run on the real clock even while the game is closed |
 | `src/Game.js` | The clock, saving, and moving between runs |
-| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code) |
+| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `ScrollShrine` (studies), `Sound` (music and effects made in code) |
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 

@@ -1,6 +1,7 @@
 import { PLANS } from './data.js';
 import { Battle, STEP } from './battle/Battle.js';
 import { Shrine } from './Shrine.js';
+import { Research } from './Research.js';
 import { SaveStore } from './SaveStore.js';
 import { Renderer } from './ui/Renderer.js';
 import { Sound } from './ui/Sound.js';
@@ -8,6 +9,7 @@ import { Hud } from './ui/Hud.js';
 import { Panel } from './ui/Panel.js';
 import { AwayDialog } from './ui/AwayDialog.js';
 import { SaveDialog } from './ui/SaveDialog.js';
+import { ScrollShrine } from './ui/ScrollShrine.js';
 import { fmt } from './ui/format.js';
 
 export const SPEEDS = [1, 2, 3, 5, 10];
@@ -21,6 +23,7 @@ export class Game {
     this.store = new SaveStore();
     const saved = this.store.load();
     this.shrine = new Shrine(saved.shrine);
+    this.research = new Research(saved.research);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
@@ -37,6 +40,7 @@ export class Game {
     this.panel = new Panel(this);
     this.awayDialog = new AwayDialog(this);
     this.saveDialog = new SaveDialog(this);
+    this.scrolls = new ScrollShrine(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
@@ -74,10 +78,10 @@ export class Game {
     }
   }
 
-  refresh() { this.hud.update(); this.panel.update(); }
+  refresh() { this.hud.update(); this.panel.update(); this.scrolls.update(); }
 
   begin() {
-    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics, this.plan);
+    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics, this.plan, this.research.levels);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -121,10 +125,10 @@ export class Game {
 
   // Everything worth keeping, as plain data. Saves and save codes both use it.
   snapshot() {
-    const { shrine, battle, speed, plan, autoDraft } = this;
+    const { shrine, research, battle, speed, plan, autoDraft } = this;
     // A tab closed while hidden was left when it was hidden, not when it closed.
     const at = this.leftAt ?? Date.now();
-    return JSON.parse(JSON.stringify({ shrine, battle, speed, plan, pickGifts: !autoDraft, muted: this.sound.muted, at }));
+    return JSON.parse(JSON.stringify({ shrine, research, battle, speed, plan, pickGifts: !autoDraft, muted: this.sound.muted, at }));
   }
 
   save() {
