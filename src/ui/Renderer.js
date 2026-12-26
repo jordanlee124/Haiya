@@ -150,6 +150,8 @@ export class Renderer {
       if (e.t === 'react') this.add({ ...e, life: 0.7 });
       if (e.t === 'pounce') this.add({ ...e, life: 0.35 });
       if (e.t === 'wingbeat') this.add({ ...e, life: 0.6 });
+      if (e.t === 'tie') this.add({ ...e, life: 0.25 });
+      if (e.t === 'spared') { this.add({ ...e, life: 1.6 }); this.shake = 9; }
       if (e.t === 'blocked') this.add({ ...e, life: 0.25 });
       if (e.t === 'summon') { this.add({ ...e, life: 1.3, row: this.effects.filter(f => f.t === 'summon').length }); this.shake = 6; }
       if (e.t === 'bell') { this.add({ ...e, life: 0.6 }); this.shake = 7; }
@@ -330,6 +332,20 @@ export class Renderer {
     const a = Math.atan2(f.y + 22, f.x);
     c.strokeStyle = '#fff'; c.lineWidth = 7;
     c.beginPath(); c.arc(0, -22, 88, a - 0.2, a + 0.2); c.stroke();
+  }
+
+  // The red thread of en-musubi, between two foes tied to one fate.
+  fx_tie(c, { from, to }) {
+    c.strokeStyle = '#ff5d86'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(from.x, from.y - 12); c.quadraticCurveTo((from.x + to.x) / 2, (from.y + to.y) / 2 + 16, to.x, to.y - 12); c.stroke();
+  }
+
+  fx_spared(c, f, p) {
+    c.strokeStyle = '#ffd23f'; c.lineWidth = 20 * (1 - p) + 2;
+    c.beginPath(); c.arc(0, 0, f.r * Math.min(1, p * 2), 0, TAU); c.stroke();
+    c.font = '400 28px "Potta One", serif';
+    c.fillStyle = '#fff8f0'; c.strokeStyle = '#8f2016'; c.lineWidth = 7; c.lineJoin = 'round';
+    c.strokeText('Evil averted', 0, -110 - p * 14); c.fillText('Evil averted', 0, -110 - p * 14);
   }
 
   fx_summon(c, f, p) {

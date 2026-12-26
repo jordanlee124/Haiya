@@ -8,6 +8,8 @@ The twist is the **charm ring**: bolts take their element from five slots in ord
 
 **Guardian spirits** answer to that order. Each of the four is charged fastest by one link (Byakko by Shatter, Suzaku by Overload, Genbu by Stasis, Seiryu by Focus), so the ring you build also decides who comes to help, and how often. They come by themselves, so there is nothing to tap.
 
+**Omamori** are lucky pouches worn on a run. Every boss passed leaves a coin (three the first time), and three coins offered between runs bring one of the ten. Copies raise its level, and up to four can be worn at once. Each does something no upgrade does, such as surviving a fatal blow once or making every so many upgrades free.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -29,8 +31,9 @@ npm run balance  # a bot plays 40 runs, then compares charm orders
 | `src/Shrine.js` | What lasts between runs: jade, permanent upgrades and boss relics |
 | `src/SpiritGrove.js` | Which guardians are awake, their levels and prices |
 | `src/Research.js` | Scroll shrine studies, which run on the real clock even while the game is closed |
+| `src/OmamoriCase.js`, `src/battle/Sash.js` | The omamori collected between runs, and what the worn ones do during one |
 | `src/Game.js` | The clock, saving, and moving between runs |
-| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `ScrollShrine` (studies), `Sound` (music and effects made in code), `SpiritHud`, `SpiritPanel` and `SpiritView` for the guardians |
+| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `ScrollShrine` (studies), `Sound` (music and effects made in code), `OmamoriShelf` (collecting and wearing omamori), `SpiritHud`, `SpiritPanel` and `SpiritView` for the guardians |
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 

@@ -98,6 +98,7 @@ export class Sound {
   on_summon() { this.on_bell(); this.on_gift(); }
   on_pounce() { this.noise(900, 0.3, 0.18); this.tone(160, { type: 'sawtooth', gain: 0.09, length: 0.25, to: 70 }); }
   on_wingbeat() { this.noise(600, 0.3, 0.5); }
+  on_spared() { this.on_bell(); this.on_gift(); }
   on_blocked() { this.tone(520, { type: 'sine', gain: 0.07, length: 0.2, to: 480 }); }
 
   drum(delay = 0) { this.tone(130, { type: 'sine', gain: 0.32, length: 0.32, to: 52, at: this.audio.currentTime + delay }); }
