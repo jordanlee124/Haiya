@@ -47,3 +47,14 @@ test('loading a save keeps the old one and blocks later saves from this page', (
   assert.deepEqual([new SaveStore().load(), store.backup()], [{ n: 2 }, { n: 1 }]);
   delete globalThis.localStorage;
 });
+
+test('a run from before plans still loads from a code and can take a charm', async () => {
+  const data = save();
+  delete data.battle.ring.plan;
+  data.battle.ring.slots = ['fire', null, 'storm', null, null];
+  const { battle } = await decodeSave(await encodeSave(data)), run = Battle.fromJSON(battle);
+  run.ring.add('frost');
+  assert.equal(run.ring.slots.filter(Boolean).length, 3);
+  data.battle.ring.plan = 'constructor';
+  assert.equal((await decodeSave(await encodeSave(data))).battle, null);
+});

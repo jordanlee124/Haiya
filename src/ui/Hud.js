@@ -1,4 +1,4 @@
-import { BOONS, BELL_COOLDOWN } from '../data.js';
+import { BOONS } from '../data.js';
 import { ELEMENTS } from '../battle/Element.js';
 import { REACTIONS } from '../battle/Link.js';
 import { charmSvg } from './art.js';
@@ -6,23 +6,24 @@ import { fmt, fmtTime } from './format.js';
 
 const $ = id => document.getElementById(id);
 
-// Everything laid over the battlefield: bars, speed, bell, and the full-stage dialogs.
+// Everything laid over the battlefield: bars, speed, and the full-stage dialogs.
 export class Hud {
   constructor(game) {
     this.game = game;
     this.shownDraft = null;
     $('begin').addEventListener('click', () => game.begin());
-    $('speed').addEventListener('click', () => game.cycleSpeed());
+    $('speed').addEventListener('click', () => this.openSpeeds($('speeds').hidden));
+    $('speeds').addEventListener('click', e => { if (e.target.dataset.speed) { game.setSpeed(Number(e.target.dataset.speed)); this.openSpeeds(false); } });
+    $('field').addEventListener('click', () => this.openSpeeds(false));
     $('pause').addEventListener('click', () => game.setPaused(true));
     $('resume').addEventListener('click', () => game.setPaused(false));
     $('retreat').addEventListener('click', () => game.endRun());
     $('sound').addEventListener('click', () => game.toggleSound());
-    $('bell').addEventListener('click', () => game.bell());
     $('options').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (b) game.chooseDraft(Number(b.dataset.i));
     });
-    for (const id of ['auto', 'auto2']) $(id).addEventListener('change', e => game.setAutoDraft(e.target.checked));
+    $('pick').addEventListener('change', e => game.setAutoDraft(!e.target.checked));
     addEventListener('keydown', e => this.key(e));
   }
 
@@ -30,9 +31,15 @@ export class Hud {
     const { game } = this;
     if (document.querySelector('dialog[open]')) return;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !game.battle) return;
-    if (e.key === ' ' && !e.target.closest('button, input')) { e.preventDefault(); game.bell(); }
     if (e.key === 'p' || e.key === 'Escape') game.setPaused(!game.paused);
     if (game.battle.draft && '123'.includes(e.key)) game.chooseDraft(Number(e.key) - 1);
+  }
+
+  openSpeeds(open) { $('speeds').hidden = !open; $('speed').setAttribute('aria-expanded', open); }
+
+  giftText({ kind, id }) {
+    const { name, does } = this.describe({ kind, id }, this.game.battle.ring);
+    return kind === 'charm' ? `Gift: ${name}` : `Gift: ${name}, ${does}`;
   }
 
   toast(text) {
@@ -64,24 +71,21 @@ export class Hud {
   update() {
     const { battle, paused, speed, autoDraft, sound } = this.game;
     $('home').hidden = !!battle;
-    $('top').hidden = $('bell').hidden = !battle;
+    $('top').hidden = !battle;
     $('paused').hidden = !battle || !paused;
     $('draft').hidden = !battle?.draft || paused;
     $('sound').classList.toggle('off', sound.muted);
     $('sound').setAttribute('aria-pressed', !sound.muted);
-    $('auto').checked = $('auto2').checked = autoDraft;
+    $('pick').checked = !autoDraft;
     if (!battle) { this.shownDraft = null; return; }
 
     const max = battle.pagoda.stat('health');
     $('wave').textContent = `Wave ${Math.max(1, battle.wave)}`;
-    $('bossNext').hidden = !battle.waves.bossNext;
     $('waveBar').style.transform = `scaleX(${battle.waves.progress})`;
     $('hpBar').style.transform = `scaleX(${Math.max(0, battle.pagoda.hp / max)})`;
     $('hpText').textContent = `${fmt(Math.ceil(battle.pagoda.hp))} / ${fmt(Math.ceil(max))}`;
     $('speed').textContent = `${speed}×`;
-    $('bellFill').style.transform = `scaleY(${1 - battle.bellIn / BELL_COOLDOWN})`;
-    $('bellText').textContent = battle.bellIn > 0 ? Math.ceil(battle.bellIn) : 'Bell';
-    $('bell').disabled = battle.bellIn > 0;
+    for (const b of $('speeds').children) b.setAttribute('aria-pressed', Number(b.dataset.speed) === speed);
 
     if (battle.draft !== this.shownDraft) {
       this.shownDraft = battle.draft;

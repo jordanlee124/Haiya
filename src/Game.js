@@ -1,3 +1,4 @@
+import { PLANS } from './data.js';
 import { Battle, STEP } from './battle/Battle.js';
 import { Shrine } from './Shrine.js';
 import { SaveStore } from './SaveStore.js';
@@ -9,7 +10,7 @@ import { AwayDialog } from './ui/AwayDialog.js';
 import { SaveDialog } from './ui/SaveDialog.js';
 import { fmt } from './ui/format.js';
 
-const SPEEDS = [1, 2, 3];
+export const SPEEDS = [1, 2, 3, 5, 10];
 const SAVE_EVERY = 5;       // seconds
 const AWAY_AFTER = 60;      // seconds away before the vigil pays out
 const WELCOME_AFTER = 600;  // seconds away before it is worth a dialog instead of a line
@@ -23,7 +24,8 @@ export class Game {
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
-    this.autoDraft = !!saved.autoDraft;
+    this.autoDraft = !saved.pickGifts;
+    this.plan = Object.hasOwn(PLANS, saved.plan ?? '') ? saved.plan : 'balanced';
     this.paused = !!this.battle;
     this.owed = 0;       // simulated seconds not yet stepped
     this.sinceSave = 0;
@@ -67,7 +69,7 @@ export class Game {
     while (this.owed >= STEP) {
       this.owed -= STEP;
       this.battle.step();
-      if (this.battle.draft && this.autoDraft) this.battle.autoDraft();
+      if (this.battle.draft && this.autoDraft) this.takeGift();
       if (this.battle.over) { this.endRun(); return; }
     }
   }
@@ -75,7 +77,7 @@ export class Game {
   refresh() { this.hud.update(); this.panel.update(); }
 
   begin() {
-    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics);
+    this.battle = new Battle(this.shrine.levels, undefined, this.shrine.relics, this.plan);
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -97,32 +99,32 @@ export class Game {
     if (!(seconds > AWAY_AFTER)) return;
     const jade = this.shrine.keepVigil(seconds);
     if (!jade) return;
-    if (seconds < WELCOME_AFTER || document.querySelector('dialog[open]')) this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`);
-    else {
-      this.setPaused(true);
-      this.awayDialog.show({ seconds, jade, full: seconds >= this.shrine.vigilSeconds }, this.shrine, !!this.battle);
-    }
+    // A run that is still going carries on without a tap, so it only gets a line.
+    const running = this.battle && !this.paused;
+    if (running || seconds < WELCOME_AFTER || document.querySelector('dialog[open]')) this.hud.toast(`The pagoda gathered ${fmt(jade)} jade while you were away.`);
+    else this.awayDialog.show({ seconds, jade, full: seconds >= this.shrine.vigilSeconds }, this.shrine, !!this.battle);
     this.store.save({ ...this.snapshot(), at: Date.now() });
   }
 
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
-  cycleSpeed() { this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); }
+  setSpeed(speed) { this.speed = speed; this.save(); this.refresh(); }
+  setPlan(plan) { this.plan = plan; this.save(); this.refresh(); }
+  takeGift() { this.hud.toast(this.hud.giftText(this.battle.autoDraft())); this.sound.play('gift'); }
   setAutoDraft(on) {
     this.autoDraft = on;
-    if (on && this.battle?.draft && !this.paused) this.battle.autoDraft();
+    if (on && this.battle?.draft && !this.paused) this.takeGift();
     this.refresh();
   }
   chooseDraft(i) { if (!this.paused) { this.battle?.chooseDraft(i); this.sound.play('gift'); this.refresh(); } }
-  bell() { if (!this.paused) { this.battle?.castBell(); this.refresh(); } }
 
   toggleSound() { this.sound.setMuted(!this.sound.muted); this.save(); this.refresh(); }
 
   // Everything worth keeping, as plain data. Saves and save codes both use it.
   snapshot() {
-    const { shrine, battle, speed, autoDraft } = this;
+    const { shrine, battle, speed, plan, autoDraft } = this;
     // A tab closed while hidden was left when it was hidden, not when it closed.
     const at = this.leftAt ?? Date.now();
-    return JSON.parse(JSON.stringify({ shrine, battle, speed, autoDraft, muted: this.sound.muted, at }));
+    return JSON.parse(JSON.stringify({ shrine, battle, speed, plan, pickGifts: !autoDraft, muted: this.sound.muted, at }));
   }
 
   save() {
