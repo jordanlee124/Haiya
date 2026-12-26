@@ -7,6 +7,7 @@ import { Enemy } from './Enemy.js';
 import { Bolt } from './Bolt.js';
 import { Draft } from './Draft.js';
 import { ELEMENTS } from './Element.js';
+import { PathBook } from './PathBook.js';
 import { SpiritCircle } from './SpiritCircle.js';
 import { REACTIONS, linkOf } from './Link.js';
 
@@ -22,6 +23,7 @@ export class Battle {
     this.pagoda = new Pagoda(permanent, relics, research);
     this.ring = new CharmRing(plan);
     this.waves = new Waves();
+    this.paths = new PathBook();
     this.spirits = new SpiritCircle(spirits);
     this.enemies = [];
     this.bolts = [];
@@ -44,6 +46,7 @@ export class Battle {
     b.pagoda = revive(Pagoda, data.pagoda);
     b.ring = revive(CharmRing, data.ring);
     b.waves = revive(Waves, data.waves);
+    b.paths = PathBook.fromJSON(data.paths);
     b.spirits = SpiritCircle.fromJSON(data.spirits);
     b.enemies = data.enemies.map(e => revive(Enemy, e));
     b.bolts = data.bolts.map(x => revive(Bolt, x));
@@ -74,6 +77,7 @@ export class Battle {
     this.pagoda.mend(dt);
     this.bellIn = Math.max(0, this.bellIn - dt);
     if (this.bellNeeded) this.castBell();
+    this.paths.tell('tick', this, dt);
     this.spirits.tick(this, dt);
     this.moveEnemies(dt);
     this.cast(dt);
@@ -84,6 +88,7 @@ export class Battle {
 
   nextWave() {
     if (this.wave > 0) {
+      this.paths.tell('wave', this);
       this.pagoda.ki += this.pagoda.stat('tribute');
       this.earnJade(waveJade(this.wave));
       if (isDraftWave(this.wave)) this.draft = Draft.deal(this.ring, this.rng);
@@ -120,22 +125,30 @@ export class Battle {
     if (this.castIn > 0) return;
     const target = this.closestTo(0, 0, this.pagoda.stat('range'));
     if (!target) { this.castIn = 0; return; }
-    this.bolts.push(new Bolt(this.ring.draw(), target.id));
+    const bolt = new Bolt(this.ring.draw(), target.id);
+    this.bolts.push(bolt);
+    this.paths.tell('cast', this, bolt);
     this.castIn += 1 / (this.pagoda.stat('speed') * (this.spirits.here('seiryu') ? 2 : 1));
   }
 
   moveBolts(dt) {
     for (const bolt of this.bolts) {
       const foe = bolt.fly(this, dt);
-      if (foe) this.land(bolt, foe);
+      if (foe && bolt.flat) this.burst(bolt, foe);
+      else if (foe) this.land(bolt, foe);
     }
     this.bolts = this.bolts.filter(b => !b.done);
   }
 
+  // A bolt with flat damage carries no charm: it hits once, or everyone around if it bursts.
+  burst(bolt, foe) {
+    for (const f of bolt.burst ? this.foesNear(foe.x, foe.y, bolt.burst) : [foe]) this.damage(f, bolt.flat, 'bolt');
+  }
+
   land(bolt, foe) {
-    const crit = this.rng.next() < this.pagoda.stat('crit');
+    const crit = this.rng.next() < this.pagoda.stat('crit') || !!bolt.sure;
     const link = bolt.link ? this.linkFor(bolt) : null, force = link ? this.ring.force(link) * this.pagoda.lore('seals') : 1;
-    const base = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1);
+    const base = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1) * (bolt.share ?? 1) * this.paths.boost(this);
     const damage = base * (link?.boost(force) ?? 1);
     this.damage(foe, damage, crit ? 'crit' : 'bolt');
     ELEMENTS[bolt.element].strike(this, foe, damage, this.ring.strength(bolt.element));
@@ -154,12 +167,13 @@ export class Battle {
   damage(foe, amount, how) {
     if (!foe.alive) return;
     const dealt = foe.hurt(amount, how);
-    if (how !== 'burn') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
+    if (how !== 'burn' && how !== 'bramble') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
     if (foe.alive) return;
     this.stats.kills++;
     this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty');
     if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5);
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
+    this.paths.tell('kill', this, foe);
   }
 
   // The bell rings itself when a crowd is close, or when the pagoda is in trouble.
@@ -172,13 +186,18 @@ export class Battle {
   castBell() {
     if (this.bellIn > 0 || this.over || this.draft) return false;
     this.bellIn = this.pagoda.lore('bell');
-    const r = this.pagoda.stat('range');
+    this.ringBell();
+    return true;
+  }
+
+  ringBell() {
+    const r = this.pagoda.stat('range'), foes = this.foesNear(0, 0, r);
     this.emit({ t: 'bell', r });
-    for (const e of this.foesNear(0, 0, r)) {
+    for (const e of foes) {
       this.damage(e, this.pagoda.stat('damage') * 4, 'react');
       e.push(e.isBoss ? 15 : 60);
     }
-    return true;
+    this.paths.tell('bell', this, foes);
   }
 
   chooseDraft(index) {

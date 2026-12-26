@@ -27,6 +27,8 @@ export const UPGRADES = {
 };
 export const KI_GROWTH = 1.13;
 export const JADE_GROWTH = 1.16;
+export const PATH_COSTS = [40, 90, 200, 500, 1300]; // ki for each step of a path
+export const PATH_LIMIT = 2; // paths that one run can walk
 
 export const BOONS = {
   stonelantern: { name: 'Stone lantern', stat: 'health', each: 0.2,  does: '+20% pagoda health' },

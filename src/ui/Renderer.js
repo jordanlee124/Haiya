@@ -3,6 +3,7 @@ import { Rng } from '../battle/Rng.js';
 import { SPIRITS } from '../battle/Spirit.js';
 import { LINK_NAMES } from '../battle/Link.js';
 import { COLOURS, LINK_COLOURS, SPRITES, drawCharm, drawPagoda, drawPond, drawStoneLantern, drawTorii, drawTree } from './art.js';
+import { drawPathBolt, drawPathGround } from './pathArt.js';
 import { SpiritView } from './SpiritView.js';
 import { fmt } from './format.js';
 
@@ -172,7 +173,7 @@ export class Renderer {
     if (this.night > 0.3) this.drawGlow();
     this.shake = Math.max(0, this.shake - dt * 25);
     if (this.shake && !this.calm.matches) c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
-    if (battle) this.drawRange(battle.pagoda.stat('range'));
+    if (battle) { this.drawRange(battle.pagoda.stat('range')); drawPathGround(c, battle); }
 
     const foes = battle ? [...battle.enemies].sort((a, b) => a.y - b.y) : [];
     for (const e of foes) if (e.y < 0) this.drawEnemy(e);
@@ -260,6 +261,7 @@ export class Renderer {
 
   drawBolt(b) {
     const c = this.c;
+    if (b.look) { drawPathBolt(c, b); return; }
     c.fillStyle = b.link ? LINK_COLOURS[b.link] : COLOURS[b.element] + '66'; c.beginPath(); c.arc(b.x, b.y, b.link ? 7 : 8, 0, TAU); c.fill();
     c.fillStyle = COLOURS[b.element]; c.beginPath(); c.arc(b.x, b.y, 4.5, 0, TAU); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(b.x, b.y, 2, 0, TAU); c.fill();
