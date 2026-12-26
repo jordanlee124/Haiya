@@ -12,6 +12,7 @@ import { AwayDialog } from './ui/AwayDialog.js';
 import { SaveDialog } from './ui/SaveDialog.js';
 import { ScrollShrine } from './ui/ScrollShrine.js';
 import { SpiritHud } from './ui/SpiritHud.js';
+import { PathPanel } from './ui/PathPanel.js';
 import { SpiritPanel } from './ui/SpiritPanel.js';
 import { fmt } from './ui/format.js';
 
@@ -47,6 +48,7 @@ export class Game {
     this.scrolls = new ScrollShrine(this);
     this.spiritHud = new SpiritHud(this);
     this.spiritPanel = new SpiritPanel(this);
+    this.pathPanel = new PathPanel(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
@@ -84,7 +86,7 @@ export class Game {
     }
   }
 
-  refresh() { for (const part of [this.hud, this.panel, this.spiritHud, this.spiritPanel, this.scrolls]) part.update(); }
+  refresh() { for (const part of [this.hud, this.panel, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls]) part.update(); }
 
   begin() {
     this.battle = new Battle(this.shrine.levels, undefined, {
