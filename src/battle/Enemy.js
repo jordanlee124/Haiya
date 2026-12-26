@@ -36,12 +36,13 @@ export class Enemy {
   }
 
   // Walks towards the pagoda. Returns true on the ticks when it lands a blow.
-  advance(dt) {
+  // pace: a share of its usual walking speed.
+  advance(dt, pace = 1) {
     this.slowT -= dt;
     if (this.frozen) { this.frozenT -= dt; return false; }
     const gap = this.distance - (TOWER_RADIUS + this.type.size + this.type.reach);
     if (gap > 0) {
-      this.push(-Math.min(gap, this.type.speed * (this.slowed ? 0.65 : 1) * dt));
+      this.push(-Math.min(gap, this.type.speed * pace * (this.slowed ? 0.65 : 1) * dt));
       return false;
     }
     this.hitIn -= dt;

@@ -84,3 +84,25 @@ export const SPIRIT_TRICKLE = 0.2; // share of each charge that reaches the othe
 export const SPIRIT_MAX = 10;
 export const AWAKEN_JADE = [40, 250, 2000, 15000]; // for the first guardian, the second...
 export const spiritJade = level => Math.ceil(60 * 2.2 ** (level - 1)); // to raise it from this level
+
+// Omamori: lucky pouches worn on a run. value(level) runs from level 1 to 5.
+// Each does something no upgrade, gift or relic does. says: the effect, given the shown value.
+export const OMAMORI = {
+  evil:    { name: 'Yakuyoke',      meaning: 'Warding off evil', kanji: '厄除', value: l => 0.25 + 0.15 * l, show: 'pct', says: v => `Once a run, a fatal blow instead restores ${v} of full health and throws every yokai back` },
+  home:    { name: 'Kanai anzen',   meaning: 'Safe home',        kanji: '家内', value: l => 1 + 2 * l,       show: 'num', says: v => `Stops the first ${v} blows of every wave` },
+  travel:  { name: 'Kotsu anzen',   meaning: 'Safe travels',     kanji: '交通', value: l => 0.06 + 0.04 * l, show: 'pct', says: v => `Every yokai walks ${v} slower, even tengu` },
+  healing: { name: 'Byoki heiyu',   meaning: 'Healing',          kanji: '平癒', value: l => 0.1 + 0.08 * l, show: 'pct', says: v => `Mends ${v} of full health when a wave begins` },
+  victory: { name: 'Katsumori',     meaning: 'Victory',          kanji: '勝守', value: l => 0.15 + 0.15 * l, show: 'pct', says: v => `Bosses, oni and stone walls take ${v} more damage` },
+  ties:    { name: 'En-musubi',     meaning: 'Tied fates',       kanji: '縁結', value: l => 0.15 + 0.09 * l, show: 'pct', says: v => `${v} of bolts also strike the nearest other yokai` },
+  trade:   { name: 'Shobai hanjo',  meaning: 'Thriving trade',   kanji: '商売', value: l => 22 - 2 * l,      show: 'num', says: v => `Every ${v}th upgrade in a run is free, whichever you pick` },
+  fortune: { name: 'Kaiun',         meaning: 'Better fortune',   kanji: '開運', value: l => 0.03 + 0.02 * l, show: 'pct', says: v => `${v} of slain yokai drop five times the ki` },
+  exams:   { name: 'Gokaku kigan',  meaning: 'Passing exams',    kanji: '合格', value: l => 0.1 + 0.08 * l,  show: 'pct', says: v => `${v} of gifts are given twice` },
+  wealth:  { name: 'Kin-un',        meaning: 'Money luck',       kanji: '金運', value: l => 0.25 + 0.35 * l, show: 'pct', says: v => `Bosses leave ${v} more jade` },
+};
+export const OMAMORI_COPIES = [1, 3, 6, 10, 15]; // copies needed in all for level 1, 2...
+export const OMAMORI_SLOTS = [1, 25, 50, 80];    // best wave needed for each slot
+export const OFFERING_COINS = 3;
+export const NEW_BOSS_COINS = 3; // for passing a boss for the first time; after that it leaves 1
+export const LUCKY_KI = 5;
+export const THROW_BACK = 150; // how far a warded fall pushes yokai
+export const TIE_REACH = 130;

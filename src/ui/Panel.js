@@ -60,7 +60,7 @@ export class Panel {
       const { id } = b.dataset, u = UPGRADES[id], level = battle ? battle.pagoda.level(id) : shrine.levels[id] || 0;
       const maxed = isMaxed(id, level), show = showStat[u.show];
       b.children[1].textContent = show(battle ? battle.pagoda.stat(id) : u.value(level));
-      b.children[2].textContent = maxed ? 'Max' : `${fmt(shop.cost(id))} ${battle ? 'ki' : 'jade'}`;
+      b.children[2].textContent = maxed ? 'Max' : battle && !shop.cost(id) ? 'Free' : `${fmt(shop.cost(id))} ${battle ? 'ki' : 'jade'}`;
       b.disabled = !shop.canBuy(id);
     }
     this.updateRing(battle);

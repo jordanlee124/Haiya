@@ -10,6 +10,8 @@ export class Pagoda {
     this.permanent = { ...permanent };
     this.bought = {};
     this.boons = {};
+    this.freeEvery = 0; // every so many upgrades one costs nothing; 0 for never
+    this.purchases = 0;
     this.ki = this.lore('offering');
     this.hp = this.stat('health');
   }
@@ -29,13 +31,15 @@ export class Pagoda {
     return id === 'range' ? Math.min(SPAWN_RADIUS - 25, value) : value;
   }
 
-  cost(id) { return Math.ceil(UPGRADES[id].ki * KI_GROWTH ** (this.bought[id] || 0)); }
+  get nextFree() { return this.freeEvery > 0 && (this.purchases + 1) % this.freeEvery === 0; }
+  cost(id) { return this.nextFree ? 0 : Math.ceil(UPGRADES[id].ki * KI_GROWTH ** (this.bought[id] || 0)); }
   maxed(id) { return isMaxed(id, this.level(id)); }
   canBuy(id) { return this.ki >= this.cost(id) && !this.maxed(id); }
 
   buy(id) {
     if (!this.canBuy(id)) return false;
     this.ki -= this.cost(id);
+    this.purchases = (this.purchases || 0) + 1;
     this.keepingWounds(() => { this.bought[id] = (this.bought[id] || 0) + 1; });
     return true;
   }
@@ -50,6 +54,7 @@ export class Pagoda {
   }
 
   mend(dt) { this.hp = Math.min(this.stat('health'), this.hp + this.stat('regen') * dt); }
+  mendShare(share) { const full = this.stat('health'); this.hp = Math.min(full, this.hp + full * share); }
   takeHit(damage) { this.hp = Math.max(0, this.hp - damage * (1 - this.stat('armour'))); }
   get fallen() { return this.hp <= 0; }
 }

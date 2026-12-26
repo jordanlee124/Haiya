@@ -8,6 +8,7 @@ import { Bolt } from './Bolt.js';
 import { Draft } from './Draft.js';
 import { ELEMENTS } from './Element.js';
 import { SpiritCircle } from './SpiritCircle.js';
+import { Sash } from './Sash.js';
 import { REACTIONS, linkOf } from './Link.js';
 
 export const STEP = 1 / 30;
@@ -17,12 +18,14 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
   // What the player brings to a run beyond permanent upgrades goes in the last argument.
-  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits } = {}) {
+  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits, omamori } = {}) {
     this.rng = new Rng(seed);
     this.pagoda = new Pagoda(permanent, relics, research);
     this.ring = new CharmRing(plan);
     this.waves = new Waves();
     this.spirits = new SpiritCircle(spirits);
+    this.sash = new Sash(omamori);
+    this.pagoda.freeEvery = this.sash.value('trade');
     this.enemies = [];
     this.bolts = [];
     this.draft = null;
@@ -45,6 +48,7 @@ export class Battle {
     b.ring = revive(CharmRing, data.ring);
     b.waves = revive(Waves, data.waves);
     b.spirits = SpiritCircle.fromJSON(data.spirits);
+    b.sash = Sash.fromJSON(data.sash);
     b.enemies = data.enemies.map(e => revive(Enemy, e));
     b.bolts = data.bolts.map(x => revive(Bolt, x));
     b.draft = data.draft && revive(Draft, data.draft);
@@ -79,7 +83,7 @@ export class Battle {
     this.cast(dt);
     this.moveBolts(dt);
     this.enemies = this.enemies.filter(e => e.alive);
-    if (this.pagoda.fallen) { this.over = true; this.emit({ t: 'fall' }); }
+    if (this.pagoda.fallen && !this.sash.sparesFall(this)) { this.over = true; this.emit({ t: 'fall' }); }
   }
 
   nextWave() {
@@ -89,6 +93,7 @@ export class Battle {
       if (isDraftWave(this.wave)) this.draft = Draft.deal(this.ring, this.rng);
     }
     this.waves.begin(this.rng);
+    this.sash.greetWave(this.pagoda);
     this.emit({ t: 'wave', wave: this.wave });
   }
 
@@ -107,8 +112,8 @@ export class Battle {
         e.burnT -= dt;
         if (e.burnT <= 0) e.burn = 0;
       }
-      if (!e.alive || !e.advance(dt)) continue;
-      const blocked = this.spirits.here('genbu');
+      if (!e.alive || !e.advance(dt, this.sash.pace)) continue;
+      const blocked = this.spirits.here('genbu') || this.sash.stopsBlow();
       if (!blocked) this.pagoda.takeHit(e.dmg);
       this.emit({ t: blocked ? 'blocked' : 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
       if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
@@ -139,6 +144,7 @@ export class Battle {
     const damage = base * (link?.boost(force) ?? 1);
     this.damage(foe, damage, crit ? 'crit' : 'bolt');
     ELEMENTS[bolt.element].strike(this, foe, damage, this.ring.strength(bolt.element));
+    this.sash.tieFates(this, foe, damage);
     if (!link) return;
     this.stats[link.id] = (this.stats[link.id] || 0) + 1;
     this.spirits.charge(link.id, 1 / this.pagoda.stat('speed'));
@@ -153,12 +159,12 @@ export class Battle {
 
   damage(foe, amount, how) {
     if (!foe.alive) return;
-    const dealt = foe.hurt(amount, how);
+    const dealt = foe.hurt(amount * this.sash.force(foe), how);
     if (how !== 'burn') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
     if (foe.alive) return;
     this.stats.kills++;
-    this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty');
-    if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5);
+    this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty') * this.sash.killKi(this.rng);
+    if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5 * this.sash.bossJade);
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
   }
 
@@ -185,6 +191,8 @@ export class Battle {
     const gift = this.draft?.options[index];
     if (!gift) return null;
     this.draft.apply(index, this);
+    // A second charm needs a free slot in the ring.
+    if ((gift.kind !== 'charm' || this.ring.hasSpace) && this.sash.lucky('exams', this.rng)) this.draft.apply(index, this);
     this.draft = null;
     return gift;
   }

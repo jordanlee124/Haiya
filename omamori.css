@@ -1,0 +1,68 @@
+/* The omamori collection: its door on the home screen, and the screen itself. */
+#home #omamoriDoor { margin-top: 0; }
+#omamoriDoor { display: grid; background: #1b2350e6; border: 2px solid var(--pink); padding: 6px 22px; line-height: 1.25; }
+#omamoriDoor span { font-weight: 500; font-size: 15px; color: var(--soft); }
+#omamoriDoor.news { background: var(--red); border-color: #fff; } #omamoriDoor.news span { color: #fff; }
+
+#omamori {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
+  background: var(--panel); grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0;
+}
+#omamori header { display: flex; align-items: center; gap: 14px; padding: 10px 12px; background: var(--deep); }
+#omamori h2 { font-size: 24px; }
+#omamoriCoins { font-weight: 800; color: #ffd98a; white-space: nowrap; }
+#omamoriClose { margin-left: auto; }
+svg.omamori { display: block; font-family: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', sans-serif; }
+
+#omamoriBody { overflow-y: auto; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+/* hung in a row from a vermilion shrine beam */
+#sash {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 24px 10px 14px; justify-items: center;
+  background: linear-gradient(#8f2016 0 4px, var(--red) 4px 14px, #8f2016 14px 17px, #0000 17px), linear-gradient(#f6c9a0, #e79a86);
+}
+#sash > * {
+  width: 100%; max-width: 130px; min-height: 104px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 4px; color: #1b2350; background: none; border-radius: 10px; font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center;
+}
+#sash span { min-height: 2.3em; display: grid; align-content: center; }
+#sash svg { width: 58px; height: 70px; filter: drop-shadow(0 3px 2px #1b235055); transform-origin: 50% 0; animation: sway 4s ease-in-out infinite; }
+#sash > :nth-child(even) svg { animation-delay: -1.7s; }
+#sash .empty, #sash .shut { justify-content: center; border: 2px dashed #1b235088; }
+#sash .shut { border-style: solid; background: #1b235026; border-color: #0000; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+#offering { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 12px; }
+#omamoriText { min-height: 2.7em; display: grid; align-content: center; }
+#offer { background: var(--red); } #offer[aria-disabled=true] { background: #2e3970; color: #b3b9de; cursor: default; }
+
+#omamoriList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; padding: 0 12px; }
+#omamoriList button {
+  display: grid; grid-template: auto auto auto auto / 52px minmax(0, 1fr) auto; gap: 0 12px; text-align: left; padding: 10px 12px; line-height: 1.3;
+  font-weight: 500; border: 2px solid #0000; align-content: start;
+}
+#omamoriList svg { width: 52px; height: 63px; grid-row: 1 / 5; }
+#omamoriList b { grid-column: 2; } #omamoriList small { grid-column: 2; font-size: 14px; color: var(--soft); }
+#omamoriList .does { grid-column: 2 / -1; font-size: 15px; }
+#omamoriList .next { grid-column: 2 / -1; font-size: 14px; color: var(--soft); }
+#omamoriList .tag { grid-column: 3; grid-row: 1 / 3; font-weight: 700; color: var(--pink); }
+#omamoriList .worn { border-color: var(--pink); background: #4a59a0; }
+#omamoriList .missing { background: #2e3970; cursor: default; }
+#omamoriList .missing svg { filter: grayscale(1) brightness(.55); }
+#omamoriList button:not(.missing):hover { background: #4a59a0; }
+#omamoriList .came svg { animation: arrive .7s ease-out; }
+@keyframes arrive { 0% { transform: translateY(-26px) rotate(-14deg); opacity: 0; } 55% { transform: rotate(8deg); opacity: 1; } 80% { transform: rotate(-4deg); } }
+
+@media (min-width: 860px) and (min-height: 521px) {
+  #omamori { width: min(1000px, 94vw); height: min(760px, 92vh); margin: auto; border-radius: 14px; }
+  #omamori header { padding: 14px 20px; } #omamori h2 { font-size: 32px; }
+  #sash { padding-top: 28px; } #sash svg { width: 74px; height: 89px; }
+  #offering, #omamoriList { padding-inline: 20px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #omamori header { padding-block: 6px; }
+  #omamoriDoor { padding-block: 2px; }
+}
+@media (max-width: 430px) {
+  #homeDoors { flex-wrap: nowrap; gap: 6px; }
+  #homeDoors button { padding-inline: 8px; font-size: 15px; } #homeDoors button span { font-size: 14px; }
+}
