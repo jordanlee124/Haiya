@@ -26,9 +26,9 @@ export function drawCharm(c, id, x, y, height) {
 
 export const LINK_COLOURS = { focus: '#ffffff', shatter: '#8fe3ff', overload: '#ff9a4d', stasis: '#c3b1ff' };
 
-const shape = (c, fill, d) => { c.fillStyle = fill; c.fill(new Path2D(d)); };
-const line = (c, stroke, width, d) => { c.strokeStyle = stroke; c.lineWidth = width; c.lineCap = 'round'; c.stroke(new Path2D(d)); };
-const dot = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
+export const shape = (c, fill, d) => { c.fillStyle = fill; c.fill(new Path2D(d)); };
+export const line = (c, stroke, width, d) => { c.strokeStyle = stroke; c.lineWidth = width; c.lineCap = 'round'; c.stroke(new Path2D(d)); };
+export const dot = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
 
 // Sprites face left, stand on y = 0, and are about 40 units tall.
 export const SPRITES = {

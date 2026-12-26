@@ -57,7 +57,7 @@ export class Hud {
         ? `Your best is wave ${shrine.bestWave}. Spend jade on upgrades that last, then try again.`
         : 'Hold the pagoda against endless waves. When it falls, the jade you gathered makes the next one stronger.';
     const perHour = Math.floor(shrine.vigilPerHour);
-    $('vigilText').textContent = perHour ? `While you are away it gathers ${fmt(perHour)} jade an hour, for up to ${fmtTime(shrine.vigilSeconds)}.` : '';
+    $('vigilText').textContent = perHour ? `While you are away it gathers ${fmt(perHour)} jade an hour, for up to ${fmtTime(shrine.vigilSeconds * 1000)}.` : '';
   }
 
   describe({ kind, id }, ring) {

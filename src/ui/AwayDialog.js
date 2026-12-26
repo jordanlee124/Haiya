@@ -10,10 +10,10 @@ export class AwayDialog {
   }
 
   show({ seconds, jade, full }, shrine, inRun) {
-    $('awayTime').textContent = `You were away for ${fmtTime(seconds)}. The pagoda kept its vigil and gathered`;
+    $('awayTime').textContent = `You were away for ${fmtTime(seconds * 1000)}. The pagoda kept its vigil and gathered`;
     $('awayJade').textContent = `${fmt(jade)} jade`;
     $('awayFull').textContent = !full ? ''
-      : `It can gather for ${fmtTime(shrine.vigilSeconds)} at most.${shrine.vigilGrows ? ' Each new best wave makes that longer.' : ''}`;
+      : `It can gather for ${fmtTime(shrine.vigilSeconds * 1000)} at most.${shrine.vigilGrows ? ' Each new best wave makes that longer.' : ''}`;
     $('awayGo').textContent = inRun ? 'Resume the run' : 'Carry on';
     if (!$('away').open) $('away').showModal();
   }

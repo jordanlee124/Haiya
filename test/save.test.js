@@ -58,3 +58,12 @@ test('a run from before plans still loads from a code and can take a charm', asy
   data.battle.ring.plan = 'constructor';
   assert.equal((await decodeSave(await encodeSave(data))).battle, null);
 });
+
+test('research and guardians travel in a code, and bad values in them are dropped', async () => {
+  const study = { id: 'ink', paid: 30, from: 1e12, until: 1e12 + 3e5 };
+  const good = save({ research: { levels: { cedar: 2 }, studies: [study], news: ['cedar'], carryOn: false }, spirits: { levels: { byakko: 3 } } });
+  assert.deepEqual(await decodeSave(await encodeSave(good)), good);
+  const bad = save({ research: { levels: { ink: 999, cedar: '<b>' }, studies: [{ id: 'ink', paid: 'x' }, null], news: 'no' }, spirits: { levels: { byakko: 500, dog: 1 } } });
+  const { research, spirits } = await decodeSave(await encodeSave(bad));
+  assert.deepEqual([research, spirits], [{ levels: { ink: 20 }, studies: [], news: [], carryOn: true }, { levels: { byakko: 10 } }]);
+});

@@ -21,7 +21,7 @@ export class Panel {
       this.amount = (this.amount + 1) % AMOUNTS.length;
       $('amount').textContent = ['Buy 1', 'Buy 5', 'Buy max'][this.amount];
     });
-    $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.purchase(b); });
+    $('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) this.purchase(b); });
     $('plans').innerHTML = Object.entries(PLANS).map(([id, p]) => `<button id="plan-${id}" data-plan="${id}">${p.name}</button>`).join('');
     $('plans').addEventListener('click', e => { if (e.target.dataset.plan) this.game.setPlan(e.target.dataset.plan); });
     $('list').innerHTML = Object.entries(GROUPS).map(([tab, title]) => `<div class="group" data-tab="${tab}"><h3>${title}</h3>${this.buttons(tab)}</div>`).join('');
@@ -56,7 +56,7 @@ export class Panel {
     const { battle, shrine } = this.game, { shop } = this;
     $('money').textContent = battle ? `${fmt(Math.floor(battle.pagoda.ki))} ki` : '';
     $('jadeMoney').textContent = battle ? `${fmt(Math.floor(battle.jade))} jade this run` : `${fmt(shrine.jade)} jade`;
-    for (const b of $('list').querySelectorAll('button')) {
+    for (const b of $('list').querySelectorAll('[data-id]')) {
       const { id } = b.dataset, u = UPGRADES[id], level = battle ? battle.pagoda.level(id) : shrine.levels[id] || 0;
       const maxed = isMaxed(id, level), show = showStat[u.show];
       b.children[1].textContent = show(battle ? battle.pagoda.stat(id) : u.value(level));

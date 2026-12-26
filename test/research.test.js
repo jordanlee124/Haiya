@@ -100,7 +100,7 @@ test('night lamps shorten later studies', () => {
 
 test('finished studies strengthen the next run', () => {
   const levels = Object.fromEntries(Object.keys(RESEARCH).map(id => [id, 2]));
-  const plain = new Battle({}, 1), wise = new Battle({}, 1, 0, undefined, levels);
+  const plain = new Battle({}, 1), wise = new Battle({}, 1, { research: levels });
   for (const id of ['damage', 'health', 'tithe']) assert.ok(wise.pagoda.stat(id) > plain.pagoda.stat(id), id);
   assert.equal(wise.pagoda.ki, plain.pagoda.ki + 50);
   assert.equal(wise.pagoda.hp, wise.pagoda.stat('health'));

@@ -2,6 +2,8 @@
 // Usage: npm run balance [-- runs]
 import { UPGRADES, RESEARCH } from '../src/data.js';
 import { Battle } from '../src/battle/Battle.js';
+import { SPIRITS } from '../src/battle/Spirit.js';
+import { SpiritGrove } from '../src/SpiritGrove.js';
 import { Shrine } from '../src/Shrine.js';
 import { Research } from '../src/Research.js';
 
@@ -20,8 +22,8 @@ export class Bot {
     return ids.length > 0 && research.start(ids[0], shrine, now);
   }
 
-  play(permanent, { seed, relics = 0, research, ring, maxWave = 400 } = {}) {
-    const battle = new Battle(permanent, seed, relics, undefined, research);
+  play(permanent, { seed, relics, plan, research, spirits, ring, maxWave = 400 } = {}) {
+    const battle = new Battle(permanent, seed, { relics, plan, research, spirits });
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
@@ -36,18 +38,20 @@ export class Bot {
 
 // Studies here only run while the bot plays. A person's also run between sessions.
 function campaign(bot, runs) {
-  const shrine = new Shrine(), research = new Research();
+  const shrine = new Shrine(), research = new Research(), grove = new SpiritGrove(shrine);
   let total = 0;
-  console.log('run  wave  relics  minutes    jade  hours so far  studies');
+  console.log('run  wave  relics  minutes    jade  hours so far  studies  guardians');
   for (let r = 1; r <= runs; r++) {
-    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics, research: research.levels }), minutes = b.time / 60;
+    const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics, research: research.levels, spirits: grove.levels }), minutes = b.time / 60;
     const { jade } = shrine.bank(b);
     total += minutes;
     const now = total * 60000;
     research.settle(now, shrine);
     while (bot.studyNext(research, shrine, now));
+    for (const id of Object.keys(SPIRITS)) if (!grove.level(id) || shrine.jade > 3 * grove.cost(id)) grove.buy(id);
     while (bot.shop(shrine));
-    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8), String(Object.values(research.levels).reduce((a, b) => a + b, 0)).padStart(12));
+    const studies = Object.values(research.levels).reduce((a, b) => a + b, 0);
+    if (r <= 5 || r % 5 === 0) console.log(String(r).padStart(3), String(b.wave).padStart(5), String(shrine.relics).padStart(7), minutes.toFixed(1).padStart(8), String(jade).padStart(7), (total / 60).toFixed(1).padStart(8), String(studies).padStart(12), `  ${Object.entries(grove.levels).map(e => e.join(' ')).join(', ')}`);
   }
 }
 
@@ -56,7 +60,7 @@ function orders(bot, title, setup, rings) {
   console.log(`\n${title}, average wave over 12 seeds:`);
   for (const ring of rings) {
     let waves = 0;
-    for (let k = 0; k < 12; k++) waves += bot.play(setup.levels, { seed: 7 + k * 13, relics: setup.relics, ring: ring.split(' ') }).wave;
+    for (let k = 0; k < 12; k++) waves += bot.play(setup.levels, { seed: 7 + k * 13, relics: setup.relics, spirits: setup.spirits, ring: ring.split(' ') }).wave;
     console.log(' ', ring.padEnd(32), (waves / 12).toFixed(1));
   }
 }
@@ -67,4 +71,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const rings = ['fire storm fire storm frost', 'fire fire storm storm frost', 'fire storm storm fire frost', 'storm fire fire storm frost', 'fire fire fire fire fire'];
   orders(bot, 'Early', { levels: { damage: 10, health: 10, speed: 5 }, relics: 0 }, rings);
   orders(bot, 'Later', { levels: { damage: 25, health: 25, speed: 15, range: 10, crit: 10 }, relics: 2 }, rings);
+  const spirits = Object.fromEntries(Object.keys(SPIRITS).map(id => [id, 5]));
+  orders(bot, 'Later, with every guardian at level 5', { levels: { damage: 25, health: 25, speed: 15, range: 10, crit: 10 }, relics: 2, spirits }, rings);
 }

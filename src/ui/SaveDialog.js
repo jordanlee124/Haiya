@@ -6,8 +6,8 @@ const $ = id => document.getElementById(id);
 const describe = ({ shrine, battle, at }) => {
   const parts = [`best wave ${shrine.bestWave ?? 0}`, `${fmt(shrine.jade ?? 0)} jade`];
   if (battle) parts.push(`a run at wave ${Math.max(1, battle.wave ?? battle.waves.number)}`);
-  const age = (Date.now() - at) / 1000;
-  if (age > 60) parts.push(`saved ${fmtTime(age)} ago`);
+  const age = Date.now() - at;
+  if (age > 60000) parts.push(`saved ${fmtTime(age)} ago`);
   return parts.join(', ');
 };
 

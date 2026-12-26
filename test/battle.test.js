@@ -79,7 +79,7 @@ test('passing a boss for the first time earns one lasting relic', () => {
   b.waves.number = 11;
   assert.equal(s.bank(b).relics, 1);
   assert.equal(s.bank(b).relics, 0);
-  assert.ok(new Battle({}, 1, s.relics).pagoda.stat('damage') > new Battle({}, 1).pagoda.stat('damage'));
+  assert.ok(new Battle({}, 1, { relics: s.relics }).pagoda.stat('damage') > new Battle({}, 1).pagoda.stat('damage'));
 });
 
 test('a frozen foe stands still and takes 30% more damage', () => {
@@ -148,7 +148,7 @@ test('a save from the first theme still loads, with its run', () => {
 
 test('charms arrange themselves for the plan, without gaps', () => {
   const links = plan => {
-    const ring = new Battle({}, 1, 0, plan).ring;
+    const ring = new Battle({}, 1, { plan }).ring;
     for (const el of ['fire', 'storm', 'storm', 'frost']) ring.add(el);
     assert.deepEqual([...ring.slots].sort(), ['fire', 'fire', 'frost', 'storm', 'storm']);
     return id => ids(ring).filter(x => x === id).length;

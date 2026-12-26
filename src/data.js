@@ -76,3 +76,11 @@ export const enemyDmg = w => 3 * 1.085 ** (w - 1) * (1 + 0.04 * (w - 1));
 export const enemyCount = w => Math.min(34, Math.floor(8 + w * 0.8));
 export const waveJade = w => (2 + 0.55 * w ** 1.15) * 1.02 ** Math.max(0, w - 20);
 export const isDraftWave = w => w % 4 === 2; // a choice after waves 2, 6, 10...
+
+// Guardian spirits. Every linked bolt adds one shot's worth of casting time to its guardian's
+// charge, so a faster pagoda does not summon more often, but a ring full of one link does.
+export const SPIRIT_CHARGE = 10;
+export const SPIRIT_TRICKLE = 0.2; // share of each charge that reaches the other guardians, so none is ever useless
+export const SPIRIT_MAX = 10;
+export const AWAKEN_JADE = [40, 250, 2000, 15000]; // for the first guardian, the second...
+export const spiritJade = level => Math.ceil(60 * 2.2 ** (level - 1)); // to raise it from this level

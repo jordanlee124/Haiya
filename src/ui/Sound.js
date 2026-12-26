@@ -95,6 +95,11 @@ export class Sound {
   on_fall() { [5, 4, 3, 1, 0].forEach((d, i) => this.tone(TUNE[d], { gain: 0.2, length: 1.2, at: this.audio.currentTime + i * 0.22 })); }
   on_bell() { for (const [f, g, l] of [[98, 0.35, 3], [196, 0.16, 2.2], [271, 0.12, 1.6], [530, 0.05, 0.9]]) this.tone(f, { type: 'sine', gain: g, length: l }); }
 
+  on_summon() { this.on_bell(); this.on_gift(); }
+  on_pounce() { this.noise(900, 0.3, 0.18); this.tone(160, { type: 'sawtooth', gain: 0.09, length: 0.25, to: 70 }); }
+  on_wingbeat() { this.noise(600, 0.3, 0.5); }
+  on_blocked() { this.tone(520, { type: 'sine', gain: 0.07, length: 0.2, to: 480 }); }
+
   drum(delay = 0) { this.tone(130, { type: 'sine', gain: 0.32, length: 0.32, to: 52, at: this.audio.currentTime + delay }); }
 
   // Call every frame while the tune should play. It wanders up and down the scale.

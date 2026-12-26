@@ -8,12 +8,6 @@ export function fmt(n) {
   return (u && n < 100 ? n.toFixed(1) : Math.floor(n)) + UNITS[u];
 }
 
-export function fmtTime(seconds) {
-  const m = Math.floor(seconds / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
-  if (d) return `${d} d ${h % 24} h`;
-  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
-}
-
 export const showStat = {
   num: fmt,
   rate: v => `${v.toFixed(2)}/s`,
@@ -23,7 +17,7 @@ export const showStat = {
   mult: v => `×${v.toFixed(2)}`,
 };
 
-// Two units at most: 2d 4h, 3h 20m, 4m 10s.
+// Milliseconds as two units at most: 2d 4h, 3h 20m, 4m 10s.
 export function fmtTime(ms) {
   const s = Math.max(1, Math.ceil(ms / 1000));
   const two = (big, a, small, b) => (small ? `${big}${a} ${small}${b}` : `${big}${a}`);

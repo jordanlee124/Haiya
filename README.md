@@ -6,6 +6,8 @@ The only thing to tap during a run is upgrades. Gifts, the temple bell and the c
 
 The twist is the **charm ring**: bolts take their element from five slots in order, and each charm links to the one before it. Two different elements make a reaction, two the same make a stronger bolt. The ring arranges itself to favour bosses, crowds or a balance, which you pick between runs.
 
+**Guardian spirits** answer to that order. Each of the four is charged fastest by one link (Byakko by Shatter, Suzaku by Overload, Genbu by Stasis, Seiryu by Focus), so the ring you build also decides who comes to help, and how often. They come by themselves, so there is nothing to tap.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -23,10 +25,12 @@ npm run balance  # a bot plays 40 runs, then compares charm orders
 | `src/data.js` | Every number to tune: upgrades, enemies, boons, wave scaling |
 | `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Pagoda`, `CharmRing`, `Waves`, `Enemy` and `Bolt` objects |
 | `src/battle/Element.js`, `Link.js` | One small subclass per element and per link between charms |
+| `src/battle/Spirit.js`, `SpiritCircle.js` | What each guardian does, and how a run charges them and calls them in |
 | `src/Shrine.js` | What lasts between runs: jade, permanent upgrades and boss relics |
+| `src/SpiritGrove.js` | Which guardians are awake, their levels and prices |
 | `src/Research.js` | Scroll shrine studies, which run on the real clock even while the game is closed |
 | `src/Game.js` | The clock, saving, and moving between runs |
-| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `ScrollShrine` (studies), `Sound` (music and effects made in code) |
+| `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `ScrollShrine` (studies), `Sound` (music and effects made in code), `SpiritHud`, `SpiritPanel` and `SpiritView` for the guardians |
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 
