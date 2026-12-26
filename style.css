@@ -37,7 +37,7 @@ button:disabled { cursor: default; }
 #hpBox { grid-column: 1 / -1; position: relative; }
 #hpBox .bar { height: 20px; border-radius: 10px; }
 #hpBar { background: var(--red); }
-#hpText { position: absolute; inset: 0; text-align: center; font: 700 14px/20px 'Zen Kaku Gothic New', sans-serif; }
+#hpText { position: absolute; inset: 0; text-align: center; white-space: nowrap; font: 700 14px/20px 'Zen Kaku Gothic New', sans-serif; }
 #controls { display: flex; gap: 8px; grid-column: 2; grid-row: 1; }
 #sound { padding: 0; width: 44px; display: grid; place-items: center; }
 #sound svg { width: 24px; height: 24px; }
@@ -129,6 +129,9 @@ svg.charm { width: 36px; height: 48px; flex: none; }
   .group { margin-bottom: 14px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
+  #top { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px 18px; gap: 4px 12px; }
+  #hpBox { grid-column: 1 / -1; grid-row: 2; }
+  #controls { grid-column: 2; }
   #ringText { display: none; }
   .over { gap: 8px; } h1 { font-size: 48px; } h2 { font-size: 28px; }
 }
