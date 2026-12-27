@@ -3,16 +3,17 @@ import { ELEMENTS } from './Element.js';
 
 // The choice of three offered every few waves.
 export class Draft {
-  static deal(ring, rng) {
+  static deal(ring, rng, closed = []) {
     const all = Object.keys(ELEMENTS);
     const missing = all.filter(e => !ring.count(e));
+    const boons = Object.keys(BOONS).filter(id => !closed.includes(BOONS[id].stat));
     const draft = new Draft();
     if (ring.hasSpace) {
       if (missing.length) draft.offer('charm', rng.pick(missing));
       draft.offer('charm', rng.pick(all));
     }
     draft.offer('empower', rng.pick(all.filter(e => ring.count(e))));
-    while (draft.options.length < 3) draft.offer('boon', rng.pick(Object.keys(BOONS)));
+    while (draft.options.length < 3) draft.offer('boon', rng.pick(boons));
     return draft;
   }
 

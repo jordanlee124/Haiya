@@ -3,6 +3,7 @@ import { Rng } from './Rng.js';
 import { Pagoda } from './Pagoda.js';
 import { CharmRing } from './CharmRing.js';
 import { Waves } from './Waves.js';
+import { Trial, TrialWaves } from './Trial.js';
 import { Enemy } from './Enemy.js';
 import { Bolt } from './Bolt.js';
 import { Draft } from './Draft.js';
@@ -19,16 +20,18 @@ const revive = (Class, data) => Object.assign(Object.create(Class.prototype), da
 // screen, so tests and the balance bot can play it headless.
 export class Battle {
   // What the player brings to a run beyond permanent upgrades goes in the last argument, with where it is.
-  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits, omamori, realm = 'vale' } = {}) {
+  constructor(permanent = {}, seed, { relics = 0, plan, research = {}, spirits, omamori, realm = 'vale', trial = null } = {}) {
     this.realm = realm;
     this.rng = new Rng(seed);
     this.pagoda = new Pagoda(permanent, relics, research);
     this.ring = new CharmRing(plan);
-    this.waves = new Waves(realm);
+    this.waves = trial ? new TrialWaves(trial.id) : new Waves(realm);
     this.paths = new PathBook();
     this.spirits = new SpiritCircle(spirits);
     this.sash = new Sash(omamori);
     this.pagoda.freeEvery = this.sash.value('trade');
+    this.trial = trial; // the special rules of a festival day, if any
+    trial?.prepare(this.pagoda);
     this.enemies = [];
     this.bolts = [];
     this.draft = null;
@@ -39,6 +42,7 @@ export class Battle {
     this.castIn = 0;
     this.bellIn = 0;
     this.stats = { kills: 0, focus: 0, shatter: 0, overload: 0, stasis: 0 };
+    this.felled = {}; // how many of each yokai, until the yokai book writes them down
     this.events = []; // one-off effects for the renderer, which empties the list
   }
 
@@ -47,10 +51,12 @@ export class Battle {
   static fromJSON(data) {
     const b = revive(Battle, data);
     b.realm ??= 'vale'; // runs saved before there were realms
+    b.felled ??= {};
     b.rng = revive(Rng, data.rng);
     b.pagoda = revive(Pagoda, data.pagoda);
     b.ring = revive(CharmRing, data.ring);
-    b.waves = revive(Waves, data.waves);
+    b.trial = data.trial ? Trial.fromJSON(data.trial) : null;
+    b.waves = b.trial ? Object.assign(new TrialWaves(b.trial.id), data.waves, { festival: b.trial.id }) : revive(Waves, data.waves);
     b.paths = PathBook.fromJSON(data.paths);
     b.spirits = SpiritCircle.fromJSON(data.spirits);
     b.sash = Sash.fromJSON(data.sash);
@@ -60,6 +66,7 @@ export class Battle {
     return b;
   }
 
+  get scene() { return this.trial?.rule.scene ?? this.realm; } // which realm it looks like
   get wave() { return this.waves.number; }
   emit(event) { this.events.push(event); }
 
@@ -97,7 +104,7 @@ export class Battle {
       this.paths.tell('wave', this);
       this.pagoda.ki += this.pagoda.stat('tribute');
       this.earnJade(waveJade(this.wave));
-      if (isDraftWave(this.wave)) this.draft = Draft.deal(this.ring, this.rng);
+      if (isDraftWave(this.wave)) this.draft = Draft.deal(this.ring, this.rng, this.pagoda.closed);
     }
     this.waves.begin(this.rng);
     this.sash.greetWave(this.pagoda);
@@ -116,7 +123,9 @@ export class Battle {
     const d = Math.hypot(x, y) || 1, { pack = 1 } = ENEMIES[kind];
     for (let i = 0; i < pack; i++) {
       const side = (i - (pack - 1) / 2) * 24;
-      this.enemies.push(Enemy.spawn(this.nextId++, kind, this.wave, x - (y / d) * side, y + (x / d) * side, this.realm));
+      const foe = Enemy.spawn(this.nextId++, kind, this.wave, x - (y / d) * side, y + (x / d) * side, this.realm);
+      this.trial?.greet(foe);
+      this.enemies.push(foe);
     }
   }
 
@@ -205,10 +214,12 @@ export class Battle {
     if (foe.rise()) this.emit({ t: 'rise', x: foe.x, y: foe.y });
     if (foe.alive) return;
     this.stats.kills++;
+    this.felled[foe.kind] = (this.felled[foe.kind] || 0) + 1;
     this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty') * this.sash.killKi(this.rng);
     if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5 * this.sash.bossJade);
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
     this.paths.tell('kill', this, foe);
+    this.trial?.slain(this, foe);
   }
 
   // The bell rings itself when a crowd is close, or when the pagoda is in trouble.

@@ -40,9 +40,10 @@ export class Enemy {
 
   // Some fallen foes get up once more. Returns whether this one did.
   rise() {
-    if (this.alive || !this.type.rises || this.risen) return false;
+    const share = this.rises ?? this.type.rises;
+    if (this.alive || !share || this.risen) return false;
     this.risen = true;
-    this.hp = this.max * this.type.rises;
+    this.hp = this.max * share;
     return true;
   }
 
@@ -70,7 +71,7 @@ export class Enemy {
 
   // What multiplies its walking speed at this moment.
   pace(dt) {
-    const pace = (this.slowed ? 0.65 : 1) * this.fury;
+    const pace = (this.slowed ? 0.65 : 1) * this.fury * (this.swift ?? 1);
     if (!this.type.hops) return pace;
     this.hopT += dt;
     return this.hop < 1 ? pace * (HOP_EVERY / HOP_LASTS) : 0;

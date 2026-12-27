@@ -62,7 +62,3 @@ svg.omamori { display: block; font-family: 'Zen Kaku Gothic New', 'Hiragino Sans
   #omamori header { padding-block: 6px; }
   #omamoriDoor { padding-block: 2px; }
 }
-@media (max-width: 430px) {
-  #homeDoors { flex-wrap: nowrap; gap: 6px; }
-  #homeDoors button { padding-inline: 8px; font-size: 15px; } #homeDoors button span { font-size: 14px; }
-}
