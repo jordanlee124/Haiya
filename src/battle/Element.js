@@ -21,7 +21,7 @@ class Storm extends Element {
     const arc = damage * 0.4 * strength;
     for (const other of battle.foesNear(foe.x, foe.y, 75).filter(f => f !== foe).slice(0, 2)) {
       battle.emit({ t: 'arc', x: foe.x, y: foe.y, x2: other.x, y2: other.y });
-      battle.damage(other, arc, 'bolt');
+      battle.damage(other, arc, 'bolt', 'storm');
     }
   }
 }

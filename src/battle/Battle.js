@@ -11,6 +11,7 @@ import { ELEMENTS } from './Element.js';
 import { PathBook } from './PathBook.js';
 import { SpiritCircle } from './SpiritCircle.js';
 import { Sash } from './Sash.js';
+import { Tally } from './Tally.js';
 import { REACTIONS, linkOf } from './Link.js';
 
 export const STEP = 1 / 30;
@@ -43,6 +44,7 @@ export class Battle {
     this.bellIn = 0;
     this.stats = { kills: 0, focus: 0, shatter: 0, overload: 0, stasis: 0 };
     this.felled = {}; // how many of each yokai, until the yokai book writes them down
+    this.tally = new Tally();
     this.events = []; // one-off effects for the renderer, which empties the list
   }
 
@@ -60,6 +62,7 @@ export class Battle {
     b.paths = PathBook.fromJSON(data.paths);
     b.spirits = SpiritCircle.fromJSON(data.spirits);
     b.sash = Sash.fromJSON(data.sash);
+    b.tally = Tally.fromJSON(data.tally);
     b.enemies = data.enemies.map(e => revive(Enemy, e));
     b.bolts = data.bolts.map(x => revive(Bolt, x));
     b.draft = data.draft && revive(Draft, data.draft);
@@ -87,7 +90,9 @@ export class Battle {
     if (this.waves.tick(dt)) this.nextWave();
     if (this.draft) return;
     for (const kind of this.waves.due()) this.spawn(kind);
+    const { hp } = this.pagoda;
     this.pagoda.mend(dt);
+    this.tally.hold('regen', this.pagoda.hp - hp);
     this.bellIn = Math.max(0, this.bellIn - dt);
     if (this.bellNeeded) this.castBell();
     this.paths.tell('tick', this, dt);
@@ -103,10 +108,12 @@ export class Battle {
     if (this.wave > 0) {
       this.paths.tell('wave', this);
       this.pagoda.ki += this.pagoda.stat('tribute');
+      this.tally.earn('tribute', this.pagoda.stat('tribute'));
       this.earnJade(waveJade(this.wave));
       if (isDraftWave(this.wave)) this.draft = Draft.deal(this.ring, this.rng, this.pagoda.closed);
     }
     this.waves.begin(this.rng);
+    this.tally.nextWave();
     this.sash.greetWave(this.pagoda);
     this.emit({ t: 'wave', wave: this.wave });
   }
@@ -149,11 +156,18 @@ export class Battle {
       }
       if (!e.alive || !e.advance(dt, this.sash.pace)) continue;
       const blocked = this.spirits.here('genbu') || this.sash.stopsBlow();
-      if (!blocked) this.pagoda.takeHit(e.dmg);
+      if (blocked) this.tally.hold('blocked', e.dmg);
+      else this.takeBlow(e);
       this.emit({ t: blocked ? 'blocked' : 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
-      if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
+      if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt', 'thorns');
       if (e.type.crash && e.alive) { e.hp = 0; this.emit({ t: 'die', x: e.x, y: e.y, kind: e.kind }); }
     }
+  }
+
+  takeBlow(foe) {
+    const { hp } = this.pagoda;
+    this.pagoda.takeHit(foe.dmg);
+    this.tally.struck(foe.kind, foe.dmg, hp - this.pagoda.hp, this.pagoda.fallen);
   }
 
   cast(dt) {
@@ -184,7 +198,7 @@ export class Battle {
 
   // A bolt with flat damage carries no charm: it hits once, or everyone around if it bursts.
   burst(bolt, foe) {
-    for (const f of bolt.burst ? this.foesNear(foe.x, foe.y, bolt.burst) : [foe]) this.damage(f, bolt.flat, 'bolt');
+    for (const f of bolt.burst ? this.foesNear(foe.x, foe.y, bolt.burst) : [foe]) this.damage(f, bolt.flat, 'bolt', bolt.look);
   }
 
   land(bolt, foe) {
@@ -192,7 +206,7 @@ export class Battle {
     const link = bolt.link ? this.linkFor(bolt) : null, force = link ? this.ring.force(link) * this.pagoda.lore('seals') : 1;
     const base = this.pagoda.stat('damage') * (crit ? this.pagoda.stat('critPow') : 1) * (bolt.share ?? 1) * this.paths.boost(this);
     const damage = base * (link?.boost(force) ?? 1);
-    this.damage(foe, damage, crit ? 'crit' : 'bolt');
+    this.damage(foe, damage, crit ? 'crit' : 'bolt', bolt.look ?? 'bolt');
     ELEMENTS[bolt.element].strike(this, foe, damage, this.ring.strength(bolt.element));
     this.sash.tieFates(this, foe, damage);
     if (!link) return;
@@ -207,15 +221,20 @@ export class Battle {
     return REACTIONS.find(r => r.id === link);
   }
 
-  damage(foe, amount, how) {
+  // how: what it looks like. source: what the recap calls it, unless a guardian is behind it.
+  damage(foe, amount, how, source = how) {
     if (!foe.alive) return;
+    const { hp } = foe;
     const dealt = foe.hurt(amount * this.sash.force(foe), how);
+    this.tally.hit(this.spirits.acting ?? source, hp - Math.max(0, foe.hp));
     if (how !== 'burn' && how !== 'bramble') this.emit({ t: 'hit', x: foe.x, y: foe.y, n: dealt, how });
     if (foe.rise()) this.emit({ t: 'rise', x: foe.x, y: foe.y });
     if (foe.alive) return;
     this.stats.kills++;
     this.felled[foe.kind] = (this.felled[foe.kind] || 0) + 1;
-    this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty') * this.sash.killKi(this.rng);
+    const ki = foe.type.ki * this.pagoda.stat('bounty') * this.sash.killKi(this.rng);
+    this.pagoda.ki += ki;
+    this.tally.earn('bounty', ki);
     if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5 * this.sash.bossJade);
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });
     this.paths.tell('kill', this, foe);

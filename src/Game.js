@@ -22,6 +22,7 @@ import { PathPanel } from './ui/PathPanel.js';
 import { SpiritPanel } from './ui/SpiritPanel.js';
 import { OmamoriShelf } from './ui/OmamoriShelf.js';
 import { BookView } from './ui/BookView.js';
+import { RecapView } from './ui/RecapView.js';
 import { FestivalStall } from './ui/FestivalStall.js';
 import { fmt } from './ui/format.js';
 
@@ -52,6 +53,7 @@ export class Game {
     this.omamoriShelf = new OmamoriShelf(this);
     this.pathPanel = new PathPanel(this);
     this.bookView = new BookView(this);
+    this.recap = new RecapView(this);
     this.stall = new FestivalStall(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
@@ -89,6 +91,7 @@ export class Game {
   // Swaps in another save while the page is open: from another device, or loaded by hand.
   adopt(save) {
     this.awayDialog.dismiss();
+    this.recap.forget();
     this.restore(save);
     this.realms.shown = this.realm;
     this.hud.showHome(null, this.shrine);
@@ -107,6 +110,7 @@ export class Game {
     this.renderer.keepsakes = this.festival.shown;
     this.renderer.enter(this.battle?.scene ?? this.realms.shown);
     this.renderer.draw(this.battle, this.paused ? 0 : dt);
+    this.recap.think();
     this.sinceUi += dt;
     if (this.sinceUi > 0.1) { this.sinceUi = 0; this.refresh(); }
     this.sinceSave += dt;
@@ -122,6 +126,7 @@ export class Game {
     while (this.owed >= STEP) {
       this.owed -= STEP;
       this.battle.step();
+      this.recap.watch(this.battle);
       if (this.battle.draft && this.autoDraft) this.takeGift();
       if (this.battle.over) { this.endRun(); return; }
     }
@@ -155,6 +160,7 @@ export class Game {
 
   start(battle) {
     this.battle = battle;
+    this.recap.forget();
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -165,9 +171,11 @@ export class Game {
     this.sound.play('fall');
     this.bookView.update(); // the last moments count too
     const result = this.battle.trial ? { text: this.stall.report(this.festival.bank(this.battle)) } : this.bankRun();
+    const ended = this.battle;
     this.battle = null;
     this.paused = false;
     this.hud.showHome(result, this.shrine);
+    this.recap.tell(ended);
     this.save();
     this.sync.touch();
     this.sync.run();

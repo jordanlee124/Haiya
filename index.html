@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="festival.css">
 <link rel="stylesheet" href="realms.css">
 <link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="recap.css">
 </head>
 <body>
 <main id="game">
@@ -37,6 +38,7 @@
     <div id="home" class="over">
       <h1>Haiya</h1>
       <p id="homeText"></p>
+      <button id="recapOpen" hidden>What happened?</button>
       <p id="vigilText"></p>
       <div id="realms" role="group" aria-label="Realm for the next run" hidden>
         <button id="realmBack" aria-label="Previous realm">‹</button>
@@ -192,6 +194,20 @@
     <h3>Keepsakes for your clearing</h3>
     <div id="keepsakes"></div>
   </div>
+</dialog>
+
+<dialog id="recap" aria-labelledby="recapTitle">
+  <header>
+    <canvas id="recapFace" aria-hidden="true"></canvas>
+    <div><h2 id="recapTitle" tabindex="-1" autofocus></h2><p id="recapFacts"></p></div>
+  </header>
+  <div id="recapBody">
+    <p id="recapWhy"></p>
+    <section id="recapHelp"><h3>What would have helped most</h3><ul id="recapHelpList"></ul><p id="recapHelpText" class="quiet" role="status"></p></section>
+    <section><h3>What hurt the yokai</h3><ul id="recapDamage"></ul></section>
+    <section><h3>What your upgrades did</h3><dl id="recapUpgrades"></dl></section>
+  </div>
+  <footer><button id="recapClose">Spend jade</button><button id="recapAgain" class="main">Begin again</button></footer>
 </dialog>
 <script type="module" src="src/main.js"></script>
 </body>

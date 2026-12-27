@@ -18,6 +18,8 @@ The twist is the **charm ring**: bolts take their element from five slots in ord
 
 **Daily trials** bring one of ten festivals each day, each with its own rule, such as a boss every third wave or no defence upgrades. The rule is the same for everyone on that date, there is one try a day, and everyone plays with the same lent pagoda, so what you own neither helps nor hurts. Waves 10, 20 and 30 each light a lantern. Lanterns bring keepsakes that decorate the clearing and a few minutes' worth of jade, and trials leave records, relics and coins alone.
 
+**The recap** after each run shows which yokai broke through, what hurt the others, and what each upgrade did. It also plays the last four waves again with a quarter more ki in one upgrade at a time, to say which would have held longest.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -44,6 +46,8 @@ npm run trials   # a bot plays every festival, to compare how hard they are
 | `src/yokai.js`, `src/YokaiBook.js` | What the yokai book says and asks for, and the record itself (`src/ui/BookView.js` shows it) |
 | `src/OmamoriCase.js`, `src/battle/Sash.js` | The omamori collected between runs, and what the worn ones do during one |
 | `src/festivals.js`, `src/Festival.js`, `src/battle/Trial.js` | The rules of every festival, which day has which and what trials have paid, and how a rule changes a run |
+| `src/battle/Tally.js`, `src/Recap.js` | What a run counts for its recap, and what the recap makes of it |
+| `src/Hindsight.js` | Replays the last waves with the real rules to find what would have helped |
 | `src/Game.js` | The clock, saving, and moving between runs |
 | `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code), and one file for each feature's screen, such as `ScrollShrine`, `OmamoriShelf`, `PathPanel` and `SpiritPanel` |
 

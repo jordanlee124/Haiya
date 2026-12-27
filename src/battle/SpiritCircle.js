@@ -10,6 +10,7 @@ export class SpiritCircle {
     this.levels = { ...levels };
     this.charges = {};
     this.visits = {};
+    this.acting = null; // the guardian behind the damage being dealt right now
   }
 
   get awake() { return Object.keys(SPIRITS).filter(id => this.levels[id]); }
@@ -43,7 +44,7 @@ export class SpiritCircle {
     for (const [id, visit] of Object.entries(this.visits)) {
       const spirit = SPIRITS[id];
       visit.actIn -= dt;
-      if (spirit.every && visit.actIn <= 0) { visit.actIn += spirit.every; spirit.act(battle, visit, this.levels[id]); }
+      if (spirit.every && visit.actIn <= 0) { visit.actIn += spirit.every; this.acting = id; spirit.act(battle, visit, this.levels[id]); this.acting = null; }
       visit.left -= dt;
       if (visit.left <= 1e-6) delete this.visits[id];
     }
