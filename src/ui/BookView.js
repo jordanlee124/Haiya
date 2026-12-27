@@ -12,7 +12,7 @@ const stampRow = '<i class="stamp"></i>'.repeat(TOP_STAMPS);
 const exact = n => n.toLocaleString('en');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function paint(canvas, width, height, draw, scale, foot, shadow) {
+export function paint(canvas, width, height, draw, scale, foot, shadow) {
   const k = Math.min(2, devicePixelRatio || 1), c = canvas.getContext('2d');
   canvas.width = width * k; canvas.height = height * k;
   c.setTransform(scale * k, 0, 0, scale * k, canvas.width / 2, foot * k);

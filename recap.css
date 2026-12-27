@@ -1,5 +1,6 @@
 /* The recap after a run: what beat the player, what would have helped, and what did the work. */
 #recapOpen { background: #1b2350dd; flex: none; }
+#recapOpen:not([hidden]) ~ #vigilText { display: none; } /* there is not room for both */
 #recap {
   width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
   background: var(--panel); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0;
@@ -15,7 +16,7 @@
 #recap li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; line-height: 1.25; }
 #recap small { font-size: 14px; color: var(--soft); }
 #recap .bar { grid-column: 1 / -1; height: 8px; }
-#recapHelp { background: var(--deep); border-radius: 12px; padding: 12px; min-height: 194px; } /* room for three rows, so nothing jumps when they come */
+#recapHelp { background: var(--deep); border-radius: 12px; padding: 12px; min-height: 206px; } /* room for three rows, so nothing jumps when they come */
 #recapHelp .bar { background: var(--panel); }
 #recapHelp .bar > i { background: #92e6b8; } #recapHelp strong { color: #92e6b8; }
 #recapHelpList:not(:empty) + p { margin-top: 8px; }
