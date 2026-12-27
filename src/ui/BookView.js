@@ -72,12 +72,12 @@ export class BookView {
   }
 
   update() {
-    const { book, battle, shrine, renderer } = this.game, door = $('bookDoor');
+    const { book, battle, renderer } = this.game, door = $('bookDoor');
     renderer.roof = ROOFS[book.roof].colours;
     if (battle) { this.announce(book.record(battle)); return; }
-    door.hidden = !shrine.runs;
+    door.hidden = !this.game.guide.has('book');
     door.classList.toggle('news', book.unseen > 0);
-    setText(door.lastElementChild, book.unseen ? plural(book.unseen, 'new stamp') : `${book.total} of ${book.most} stamps`);
+    setText(door.lastElementChild, book.unseen ? `${book.unseen} new` : `${book.total} of ${book.most}`);
     if (!this.dialog.open) return;
     setText($('bookCount'), `${book.total} of ${book.most} stamps`);
     this.updateGoals(book);

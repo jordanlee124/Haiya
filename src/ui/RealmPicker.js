@@ -24,7 +24,7 @@ export class RealmPicker {
   update() {
     const { game, shown } = this, { shrine } = game, realm = REALMS[shown], i = ORDER.indexOf(shown);
     if (game.battle) return;
-    $('realms').hidden = !shrine.runs;
+    $('realms').hidden = !game.guide.has('realms');
     $('realms').classList.toggle('closed', !this.ready);
     $('realmBack').disabled = i === 0;
     $('realmNext').disabled = i === ORDER.length - 1;

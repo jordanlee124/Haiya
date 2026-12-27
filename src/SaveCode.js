@@ -63,6 +63,7 @@ function tidy(data) {
   shrine.levels = levels(shrine.levels, UPGRADES);
   if (data.spirits) data.spirits = { levels: levels(data.spirits.levels, SPIRITS, SPIRIT_MAX) };
   if (data.research) data.research = tidyResearch(data.research);
+  if (data.guide && !Array.isArray(data.guide.open)) delete data.guide;
   if (!Number.isFinite(data.at)) delete data.at;
   if (data.battle && !playable(data.battle)) data.battle = null;
   return data;

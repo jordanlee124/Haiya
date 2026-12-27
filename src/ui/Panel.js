@@ -68,7 +68,7 @@ export class Panel {
 
   updateRing(battle) {
     $('ringBox').hidden = !battle;
-    $('planBox').hidden = !!battle;
+    $('planBox').hidden = !!battle || !this.game.guide.has('plans');
     if (!battle) {
       this.ringKey = '';
       for (const b of $('plans').children) b.setAttribute('aria-pressed', b.dataset.plan === this.game.plan);

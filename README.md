@@ -44,6 +44,7 @@ npm run trials   # a bot plays every festival, to compare how hard they are
 | `src/yokai.js`, `src/YokaiBook.js` | What the yokai book says and asks for, and the record itself (`src/ui/BookView.js` shows it) |
 | `src/OmamoriCase.js`, `src/battle/Sash.js` | The omamori collected between runs, and what the worn ones do during one |
 | `src/festivals.js`, `src/Festival.js`, `src/battle/Trial.js` | The rules of every festival, which day has which and what trials have paid, and how a rule changes a run |
+| `src/Guide.js` | The order in which features open for a new player, one after each run (`src/ui/HomeView.js` shows the hints) |
 | `src/Game.js` | The clock, saving, and moving between runs |
 | `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code), and one file for each feature's screen, such as `ScrollShrine`, `OmamoriShelf`, `PathPanel` and `SpiritPanel` |
 

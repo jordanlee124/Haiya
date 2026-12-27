@@ -1,8 +1,4 @@
-/* The omamori collection: its door on the home screen, and the screen itself. */
-#home #omamoriDoor { margin-top: 0; }
-#omamoriDoor { display: grid; background: #1b2350e6; border: 2px solid var(--pink); padding: 6px 22px; line-height: 1.25; }
-#omamoriDoor span { font-weight: 500; font-size: 15px; color: var(--soft); }
-#omamoriDoor.news { background: var(--red); border-color: #fff; } #omamoriDoor.news span { color: #fff; }
+/* The omamori collection. */
 
 #omamori {
   width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
@@ -60,5 +56,4 @@ svg.omamori { display: block; font-family: 'Zen Kaku Gothic New', 'Hiragino Sans
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #omamori header { padding-block: 6px; }
-  #omamoriDoor { padding-block: 2px; }
 }

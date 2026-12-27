@@ -6,6 +6,7 @@ import { SpiritGrove } from './SpiritGrove.js';
 import { OmamoriCase } from './OmamoriCase.js';
 import { YokaiBook } from './YokaiBook.js';
 import { Festival } from './Festival.js';
+import { Guide } from './Guide.js';
 import { SaveStore } from './SaveStore.js';
 import { Sync } from './Sync.js';
 import { Renderer } from './ui/Renderer.js';
@@ -23,6 +24,7 @@ import { SpiritPanel } from './ui/SpiritPanel.js';
 import { OmamoriShelf } from './ui/OmamoriShelf.js';
 import { BookView } from './ui/BookView.js';
 import { FestivalStall } from './ui/FestivalStall.js';
+import { HomeView } from './ui/HomeView.js';
 import { fmt } from './ui/format.js';
 
 export const SPEEDS = [1, 2, 3, 5, 10];
@@ -53,6 +55,7 @@ export class Game {
     this.pathPanel = new PathPanel(this);
     this.bookView = new BookView(this);
     this.stall = new FestivalStall(this);
+    this.home = new HomeView(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
@@ -74,6 +77,7 @@ export class Game {
     this.omamori = new OmamoriCase(this.shrine, saved.omamori);
     this.book = new YokaiBook(this.shrine, saved.book);
     this.festival = new Festival(this.shrine, saved.festival);
+    this.guide = new Guide(this, saved.guide);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
@@ -128,7 +132,7 @@ export class Game {
   }
 
   refresh() {
-    for (const part of [this.hud, this.syncView, this.panel, this.realms, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls, this.omamoriShelf, this.bookView, this.stall]) part.update();
+    for (const part of [this.hud, this.syncView, this.panel, this.realms, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls, this.omamoriShelf, this.bookView, this.stall, this.home]) part.update();
   }
 
   // Whether a run can start now. If not, `then` starts it once the other devices have been checked.
@@ -165,6 +169,7 @@ export class Game {
     this.sound.play('fall');
     this.bookView.update(); // the last moments count too
     const result = this.battle.trial ? { text: this.stall.report(this.festival.bank(this.battle)) } : this.bankRun();
+    this.guide.advance();
     this.battle = null;
     this.paused = false;
     this.hud.showHome(result, this.shrine);
@@ -211,7 +216,7 @@ export class Game {
     const { shrine, research, battle, speed, plan, realm, autoDraft } = this;
     // A tab closed while hidden was left when it was hidden, not when it closed.
     const at = this.leftAt ?? Date.now();
-    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, omamori: this.omamori, book: this.book, festival: this.festival, battle, speed, plan, realm, pickGifts: !autoDraft, muted: this.sound.muted, at }));
+    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, omamori: this.omamori, book: this.book, festival: this.festival, guide: this.guide, battle, speed, plan, realm, pickGifts: !autoDraft, muted: this.sound.muted, at }));
   }
 
   save() {

@@ -33,9 +33,8 @@ export class SpiritPanel {
     game.refresh();
   }
 
-  // New players meet the guardians after their first run, when they have jade to spend.
   update() {
-    const { battle, grove, shrine } = this.game, open = !battle && shrine.runs > 0, tab = $('spiritTab');
+    const { battle, grove, guide } = this.game, open = !battle && guide.has('spirits'), tab = $('spiritTab');
     this.group.hidden = tab.hidden = !open;
     if (!open) { if (tab.getAttribute('aria-selected') === 'true') this.game.panel.openTab('attack'); return; }
     tab.classList.toggle('news', Object.keys(SPIRITS).some(id => !grove.level(id) && grove.canBuy(id)));
