@@ -18,7 +18,7 @@ export class Sash {
 
   greetWave(pagoda) {
     this.wards = this.value('home');
-    if (this.levels.healing) pagoda.mendShare(this.value('healing'));
+    if (this.levels.healing) pagoda.heal(this.value('healing'));
   }
 
   // Whether a blow is stopped at the door.
@@ -32,7 +32,7 @@ export class Sash {
   sparesFall(battle) {
     if (!this.levels.evil || this.spared) return false;
     this.spared = true;
-    battle.pagoda.mendShare(this.value('evil'));
+    battle.pagoda.heal(this.value('evil'));
     for (const foe of battle.enemies) foe.push(Math.max(0, Math.min(THROW_BACK, SPAWN_RADIUS - foe.distance)));
     battle.emit({ t: 'spared', r: battle.pagoda.stat('range') });
     return true;
