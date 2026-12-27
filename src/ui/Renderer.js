@@ -5,6 +5,7 @@ import { LINK_NAMES } from '../battle/Link.js';
 import { COLOURS, LINK_COLOURS, SPRITES, drawCharm, drawPagoda, drawPond, drawStoneLantern, drawTorii, drawTree } from './art.js';
 import { drawPathBolt, drawPathGround } from './pathArt.js';
 import { REALM_POOLS, REALM_SPRITES, REALM_TREES, SCENES } from './realmArt.js';
+import { DISPLAY_SECONDS, drawBurst, drawDisplay, drawKeepsakes } from './keepsakeArt.js';
 import { SpiritView } from './SpiritView.js';
 import { fmt } from './format.js';
 
@@ -20,6 +21,7 @@ export class Renderer {
     this.canvas = canvas;
     this.c = canvas.getContext('2d');
     this.effects = [];
+    this.keepsakes = []; // festival decorations to show
     this.scene = SCENES.vale;
     this.spirits = new SpiritView();
     this.shake = 0;
@@ -154,6 +156,8 @@ export class Renderer {
     for (const e of events) {
       if (e.t === 'hit') this.add({ ...e, life: 0.6, dx: Math.random() * 16 - 8 });
       if (e.t === 'die') this.add({ ...e, life: 0.45 });
+      if (e.t === 'die' && ENEMIES[e.kind].boss && this.keepsakes.includes('fireworks')) this.effects.push({ t: 'display', age: 0, life: DISPLAY_SECONDS });
+      if (e.t === 'firework') this.add({ ...e, life: 0.6, paint: ['#ff8a5c', '#ffe05c', '#ffc4d3', '#7fd4f7'][this.effects.length % 4] });
       if (e.t === 'arc') this.add({ ...e, life: 0.16 });
       if (e.t === 'react') this.add({ ...e, life: 0.7 });
       if (e.t === 'pounce') this.add({ ...e, life: 0.35 });
@@ -189,7 +193,9 @@ export class Renderer {
     for (const e of foes) if (e.y < 0) this.drawEnemy(e);
     this.spirits.update(battle, dt, this.calm.matches);
     this.spirits.draw(c, true);
+    drawKeepsakes(c, this.keepsakes, this.calm.matches ? 0 : this.time, true);
     c.save(); c.scale(0.95, 0.95); drawPagoda(c); c.restore();
+    drawKeepsakes(c, this.keepsakes, this.calm.matches ? 0 : this.time, false);
     this.drawRing(battle);
     for (const e of foes) if (e.y >= 0) this.drawEnemy(e);
     this.spirits.draw(c, false);
@@ -315,6 +321,9 @@ export class Renderer {
       c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.7, 5 * (1 - p), 0, TAU); c.fill();
     }
   }
+
+  fx_firework(c, f, p) { drawBurst(c, f.x, f.y, f.r, p, f.paint); }
+  fx_display(c, f) { c.globalAlpha = 1; drawDisplay(c, f.age); }
 
   fx_arc(c, f) {
     c.strokeStyle = COLOURS.storm; c.lineWidth = 3;

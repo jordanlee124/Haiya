@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Haiya pagoda defence</title>
-<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades and picks two of six paths for each run: elemental paper charms arrange themselves, gifts and the temple bell work on their own, guardian spirits (tiger, phoenix, tortoise, dragon) come by themselves, and the game runs at up to ten times speed. Beating bosses opens three harder realms (moonlit bamboo, a snow pass, the gates of the underworld) with their own yokai, bosses and richer rewards. Between runs the player spends jade on permanent upgrades and guardians, offers coins left by bosses for lucky omamori pouches to collect, level and wear, and sets tanuki scribes to long studies that finish in real time. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
+<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades and picks two of six paths for each run: elemental paper charms arrange themselves, gifts and the temple bell work on their own, guardian spirits (tiger, phoenix, tortoise, dragon) come by themselves, and the game runs at up to ten times speed. Beating bosses opens three harder realms (moonlit bamboo, a snow pass, the gates of the underworld) with their own yokai, bosses and richer rewards. Between runs the player spends jade on permanent upgrades and guardians, offers coins left by bosses for lucky omamori pouches to collect, level and wear, and sets tanuki scribes to long studies that finish in real time. Every day brings one festival trial with special rules and lanterns to light, which earn decorations for the clearing. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Potta+One&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="scrolls.css">
 <link rel="stylesheet" href="omamori.css">
+<link rel="stylesheet" href="festival.css">
 <link rel="stylesheet" href="realms.css">
 </head>
 <body>
@@ -24,6 +25,7 @@
         <button id="sound" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l6 5V4L7 9z"/><path class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="no" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 9 6 6m0-6-6 6"/></svg></button>
         <button id="pause" aria-label="Pause">Pause</button>
       </div>
+      <div id="trialBar" hidden><span id="trialName"></span><div id="trialGoals" role="group" aria-label="Waves that light a lantern"></div></div>
       <div id="speeds" role="group" aria-label="Choose game speed" hidden><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button><button data-speed="5">5×</button><button data-speed="10">10×</button></div>
     </div>
 
@@ -43,6 +45,7 @@
       <div id="homeDoors">
         <button id="homeScrolls" class="scrollsDoor" hidden><b>Scroll shrine</b><span></span></button>
         <button id="omamoriDoor" hidden><b>Omamori</b><span></span></button>
+        <button id="festivalDoor" hidden><b>Festival</b><span></span></button>
         <button id="move">Move save</button>
       </div>
     </div>
@@ -140,6 +143,27 @@
       <button id="offer">Offer 3</button>
     </div>
     <div id="omamoriList"></div>
+  </div>
+</dialog>
+
+<dialog id="festival" aria-labelledby="festivalTitle">
+  <header>
+    <h2 id="festivalTitle">Festival</h2>
+    <span id="festivalLanterns"></span>
+    <button id="festivalClose">Close</button>
+  </header>
+  <div id="festivalBody">
+    <section id="festivalToday" aria-label="Today's trial">
+      <span id="festivalKanji" lang="ja"></span>
+      <h3 id="festivalName"></h3>
+      <p id="festivalRule"></p>
+      <div id="festivalGoals" role="group" aria-label="Waves that light a lantern"></div>
+      <button id="festivalBegin" class="main">Begin today's trial</button>
+      <p id="festivalPay"></p>
+      <p id="festivalBest"></p>
+    </section>
+    <h3>Keepsakes for your clearing</h3>
+    <div id="keepsakes"></div>
   </div>
 </dialog>
 <script type="module" src="src/main.js"></script>

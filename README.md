@@ -14,6 +14,8 @@ The twist is the **charm ring**: bolts take their element from five slots in ord
 
 **Four realms** get harder and pay more jade. Beating the boss at a set wave opens the next one: Blossom vale, Moonlit bamboo, Snow pass, Gates of Yomi. Each has its own yokai, boss and scenery, and you pick one between runs. Every realm's bosses leave their own relics, while scribes and away time go by the best wave in any realm.
 
+**Daily trials** bring one of ten festivals each day, each with its own rule, such as a boss every third wave or no defence upgrades. The rule is the same for everyone on that date, there is one try a day, and everyone plays with the same lent pagoda, so what you own neither helps nor hurts. Waves 10, 20 and 30 each light a lantern. Lanterns bring keepsakes that decorate the clearing and a few minutes' worth of jade, and trials leave records, relics and coins alone.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -22,6 +24,7 @@ There is no build step and nothing to install.
 npm start        # then open http://localhost:8080
 npm test         # rules, saving and rewards
 npm run balance  # a bot plays 40 runs, then compares charm orders and paths
+npm run trials   # a bot plays every festival, to compare how hard they are
 ```
 
 ## How the code is laid out
@@ -37,6 +40,7 @@ npm run balance  # a bot plays 40 runs, then compares charm orders and paths
 | `src/SpiritGrove.js` | Which guardians are awake, their levels and prices |
 | `src/Research.js` | Scroll shrine studies, which run on the real clock even while the game is closed |
 | `src/OmamoriCase.js`, `src/battle/Sash.js` | The omamori collected between runs, and what the worn ones do during one |
+| `src/festivals.js`, `src/Festival.js`, `src/battle/Trial.js` | The rules of every festival, which day has which and what trials have paid, and how a rule changes a run |
 | `src/Game.js` | The clock, saving, and moving between runs |
 | `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code), and one file for each feature's screen, such as `ScrollShrine`, `OmamoriShelf`, `PathPanel` and `SpiritPanel` |
 

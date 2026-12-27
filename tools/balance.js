@@ -15,13 +15,13 @@ const WEIGHT = { damage: 1, speed: 1.2, crit: 2, critPow: 2.2, range: 2.5, healt
 export class Bot {
   // Buys whatever is cheapest once weighted by usefulness. Works on a Pagoda or a Shrine.
   shop(shop) {
-    const [id] = Object.keys(UPGRADES).filter(x => !shop.maxed(x)).sort((a, b) => shop.cost(a) * WEIGHT[a] - shop.cost(b) * WEIGHT[b]);
+    const [id] = Object.keys(UPGRADES).filter(x => !shop.maxed(x) && !shop.isClosed?.(x)).sort((a, b) => shop.cost(a) * WEIGHT[a] - shop.cost(b) * WEIGHT[b]);
     return shop.buy(id);
   }
 
   // Walks the given paths one after another. Saves up once a step costs less than six cheap upgrades.
   walk({ paths, pagoda }, ids) {
-    const next = ids.find(id => !paths.maxed(id)), cheapest = Math.min(...Object.keys(UPGRADES).filter(id => !pagoda.maxed(id)).map(id => pagoda.cost(id)));
+    const next = ids.find(id => !paths.maxed(id)), cheapest = Math.min(...Object.keys(UPGRADES).filter(id => !pagoda.maxed(id) && !pagoda.isClosed(id)).map(id => pagoda.cost(id)));
     if (next && paths.cost(next) < 6 * cheapest) { paths.buy(next, pagoda); return true; }
     return paths.step('treasure') > 1 && pagoda.ki < 8 * cheapest; // keeps a hoard for the treasure ship
   }
@@ -39,7 +39,11 @@ export class Bot {
   }
 
   play(permanent, { seed, relics, plan, research, spirits, omamori, realm, ring, paths = [], maxWave = 400 } = {}) {
-    const battle = new Battle(permanent, seed, { relics, plan, research, spirits, omamori, realm });
+    return this.fight(new Battle(permanent, seed, { relics, plan, research, spirits, omamori, realm }), { ring, paths, maxWave });
+  }
+
+  // Plays a battle that is already set up.
+  fight(battle, { ring, paths = [], maxWave = 400 } = {}) {
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
