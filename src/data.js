@@ -101,15 +101,15 @@ export const REALMS = {
     foes: { kappa: 1, kitsune: 3, oni: 5, lantern: 7, tengu: 16, nurikabe: 26 },
   },
   bamboo: {
-    name: 'Moonlit bamboo', boss: 'jorogumo', hp: 10, dmg: 6, jade: 2.5, after: { realm: 'vale', wave: 30 },
+    name: 'Moonlit bamboo', boss: 'jorogumo', hp: 14, dmg: 7, jade: 2.5, after: { realm: 'vale', wave: 30 },
     foes: { karakasa: 1, kumo: 2, kitsune: 4, lantern: 6, oni: 10, tengu: 18 },
   },
   snow: {
-    name: 'Snow pass', boss: 'yukionna', hp: 250, dmg: 50, jade: 5, after: { realm: 'bamboo', wave: 40 },
+    name: 'Snow pass', boss: 'yukionna', hp: 700, dmg: 80, jade: 5, after: { realm: 'bamboo', wave: 50 },
     foes: { yukidaruma: 1, okuri: 2, oni: 6, karakasa: 8, nurikabe: 14, tengu: 20 },
   },
   yomi: {
-    name: 'Gates of Yomi', boss: 'orochi', hp: 5000, dmg: 350, jade: 10, after: { realm: 'snow', wave: 50 },
+    name: 'Gates of Yomi', boss: 'orochi', hp: 60000, dmg: 900, jade: 10, after: { realm: 'snow', wave: 70 },
     foes: { hone: 1, wanyudo: 3, lantern: 5, oni: 8, kumo: 10, nurikabe: 16, tengu: 22 },
   },
 };
