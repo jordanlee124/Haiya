@@ -12,6 +12,8 @@ The twist is the **charm ring**: bolts take their element from five slots in ord
 
 **Paths** give each run its own shape. Six of them are for sale with ki, and one run can walk two: paper cranes for crowds, a falling star for bosses, brambles that bite with the pagoda's health, a bronze bell, a treasure ship that rewards saving ki, and souls that leap from foe to foe.
 
+**Four realms** get harder and pay more jade. Beating the boss at a set wave opens the next one: Blossom vale, Moonlit bamboo, Snow pass, Gates of Yomi. Each has its own yokai, boss and scenery, and you pick one between runs. Every realm's bosses leave their own relics, while scribes and away time go by the best wave in any realm.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -26,7 +28,7 @@ npm run balance  # a bot plays 40 runs, then compares charm orders and paths
 
 | Where | What |
 | --- | --- |
-| `src/data.js` | Every number to tune: upgrades, enemies, boons, wave scaling |
+| `src/data.js` | Every number to tune: upgrades, enemies, realms, boons, wave scaling |
 | `src/battle/` | The rules, with no screen code. `Battle` is one run and owns a `Pagoda`, `CharmRing`, `Waves`, `Enemy` and `Bolt` objects |
 | `src/battle/Element.js`, `Link.js` | One small subclass per element and per link between charms |
 | `src/battle/Spirit.js`, `SpiritCircle.js` | What each guardian does, and how a run charges them and calls them in |

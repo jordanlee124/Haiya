@@ -1,4 +1,6 @@
 // All sound is made in code: a slow koto tune, and short effects for battle events.
+import { ENEMIES } from '../data.js';
+
 const TUNE = [146.8, 155.6, 196, 220, 233.1, 293.7, 311.1, 392, 440]; // the In scale, on D
 const GAP = 0.07; // seconds before the same effect may sound again, so crowds don't roar
 
@@ -75,7 +77,7 @@ export class Sound {
     for (const e of events) {
       if (e.t === 'hit') this.play(e.how === 'crit' ? 'crit' : 'hit');
       else if (e.t === 'react') this.play(e.id);
-      else if (e.t === 'die') this.play(e.kind === 'boss' ? 'bossDown' : 'die');
+      else if (e.t === 'die') this.play(ENEMIES[e.kind].boss ? 'bossDown' : 'die');
       else this.play(e.t);
     }
   }
@@ -87,6 +89,8 @@ export class Sound {
   on_shatter() { this.tone(2100, { type: 'sine', gain: 0.07, length: 0.25 }); this.tone(2800, { type: 'sine', gain: 0.05, length: 0.35 }); }
   on_overload() { this.noise(420, 0.3, 0.3); this.tone(95, { type: 'sine', gain: 0.22, length: 0.25, to: 45 }); }
   on_stasis() { this.tone(900, { type: 'sine', gain: 0.07, length: 0.35, to: 1500 }); }
+  on_call() { this.tone(330, { gain: 0.08, length: 0.3, to: 200 }); }
+  on_rise() { this.tone(160, { gain: 0.08, length: 0.25, to: 320 }); }
   on_wave() { this.drum(); this.drum(0.22); }
   on_bossDown() { this.on_bell(); this.drum(); }
   on_buy() { this.tone(587, { gain: 0.1, length: 0.18 }); }

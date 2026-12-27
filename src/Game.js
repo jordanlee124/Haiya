@@ -12,6 +12,7 @@ import { Panel } from './ui/Panel.js';
 import { AwayDialog } from './ui/AwayDialog.js';
 import { SaveDialog } from './ui/SaveDialog.js';
 import { ScrollShrine } from './ui/ScrollShrine.js';
+import { RealmPicker } from './ui/RealmPicker.js';
 import { SpiritHud } from './ui/SpiritHud.js';
 import { PathPanel } from './ui/PathPanel.js';
 import { SpiritPanel } from './ui/SpiritPanel.js';
@@ -37,6 +38,7 @@ export class Game {
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
     this.autoDraft = !saved.pickGifts;
     this.plan = Object.hasOwn(PLANS, saved.plan ?? '') ? saved.plan : 'balanced';
+    this.realm = this.shrine.openRealms.includes(saved.realm) ? saved.realm : 'vale';
     this.paused = !!this.battle;
     this.owed = 0;       // simulated seconds not yet stepped
     this.sinceSave = 0;
@@ -49,6 +51,7 @@ export class Game {
     this.awayDialog = new AwayDialog(this);
     this.saveDialog = new SaveDialog(this);
     this.scrolls = new ScrollShrine(this);
+    this.realms = new RealmPicker(this);
     this.spiritHud = new SpiritHud(this);
     this.spiritPanel = new SpiritPanel(this);
     this.omamoriShelf = new OmamoriShelf(this);
@@ -71,6 +74,7 @@ export class Game {
     this.last = now;
     this.advance(dt);
     if (this.battle && !this.paused) { this.sound.hear(this.battle.events); this.sound.music(); }
+    this.renderer.enter(this.battle?.realm ?? this.realms.shown);
     this.renderer.draw(this.battle, this.paused ? 0 : dt);
     this.sinceUi += dt;
     if (this.sinceUi > 0.1) { this.sinceUi = 0; this.refresh(); }
@@ -91,13 +95,14 @@ export class Game {
   }
 
   refresh() {
-    for (const part of [this.hud, this.panel, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls, this.omamoriShelf]) part.update();
+    for (const part of [this.hud, this.panel, this.realms, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls, this.omamoriShelf]) part.update();
   }
 
   begin() {
+    if (!this.realms.ready) return;
     this.battle = new Battle(this.shrine.levels, undefined, {
       relics: this.shrine.relics, plan: this.plan, research: this.research.levels, spirits: this.grove.levels,
-      omamori: this.omamori.wornLevels,
+      omamori: this.omamori.wornLevels, realm: this.realm,
     });
     this.paused = false;
     this.owed = 0;
@@ -131,6 +136,7 @@ export class Game {
   setPaused(paused) { if (this.battle) { this.paused = paused; this.refresh(); } }
   setSpeed(speed) { this.speed = speed; this.save(); this.refresh(); }
   setPlan(plan) { this.plan = plan; this.save(); this.refresh(); }
+  setRealm(realm) { this.realm = realm; this.save(); }
   takeGift() { this.hud.toast(this.hud.giftText(this.battle.autoDraft())); this.sound.play('gift'); }
   setAutoDraft(on) {
     this.autoDraft = on;
@@ -143,10 +149,10 @@ export class Game {
 
   // Everything worth keeping, as plain data. Saves and save codes both use it.
   snapshot() {
-    const { shrine, research, battle, speed, plan, autoDraft } = this;
+    const { shrine, research, battle, speed, plan, realm, autoDraft } = this;
     // A tab closed while hidden was left when it was hidden, not when it closed.
     const at = this.leftAt ?? Date.now();
-    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, omamori: this.omamori, battle, speed, plan, pickGifts: !autoDraft, muted: this.sound.muted, at }));
+    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, omamori: this.omamori, battle, speed, plan, realm, pickGifts: !autoDraft, muted: this.sound.muted, at }));
   }
 
   save() {

@@ -1,5 +1,5 @@
 import { Battle } from './battle/Battle.js';
-import { UPGRADES, RESEARCH, SPIRIT_MAX } from './data.js';
+import { UPGRADES, REALMS, RESEARCH, SPIRIT_MAX } from './data.js';
 import { SPIRITS } from './battle/Spirit.js';
 
 // Turns a save into text that survives being pasted through chat or mail, and back.
@@ -58,6 +58,8 @@ function tidy(data) {
   if (!data?.shrine || typeof data.shrine !== 'object') throw new BadCode('This code holds no progress.');
   const { shrine } = data;
   for (const key of ['jade', 'bestWave', 'bestRate', 'runs']) shrine[key] = count(shrine[key]);
+  if (shrine.bests) shrine.bests = levels(shrine.bests, REALMS);
+  if (!Object.hasOwn(REALMS, data.realm ?? '')) delete data.realm;
   shrine.levels = levels(shrine.levels, UPGRADES);
   if (data.spirits) data.spirits = { levels: levels(data.spirits.levels, SPIRITS, SPIRIT_MAX) };
   if (data.research) data.research = tidyResearch(data.research);
@@ -68,6 +70,7 @@ function tidy(data) {
 
 function playable(battle) {
   try {
+    if (!Object.hasOwn(REALMS, battle.realm ?? 'vale') || !Object.hasOwn(REALMS, battle.waves.realm ?? 'vale')) return false;
     const trial = Battle.fromJSON(structuredClone(battle));
     if (!trial.ring.isValid || (trial.draft && !trial.draft.isValid)) return false;
     trial.draft = null;
