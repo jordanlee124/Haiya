@@ -45,7 +45,7 @@ export class Sash {
       .sort((a, b) => Math.hypot(a.x - foe.x, a.y - foe.y) - Math.hypot(b.x - foe.x, b.y - foe.y));
     if (!other) return;
     battle.emit({ t: 'tie', from: { x: foe.x, y: foe.y }, to: { x: other.x, y: other.y } });
-    battle.damage(other, damage, 'bolt');
+    battle.damage(other, damage, 'bolt', 'ties');
   }
 
   get pace() { return 1 - this.value('travel'); }
