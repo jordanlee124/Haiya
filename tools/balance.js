@@ -56,15 +56,16 @@ export class Bot {
   }
 }
 
-// The bot always goes to the hardest open realm. Studies here only run while it plays. A person's also run between sessions.
+// The bot goes to the hardest open realm, and back one for a run when it falls there before wave 10. Studies here only run while it plays. A person's also run between sessions.
 function campaign(bot, runs) {
   const shrine = new Shrine(), research = new Research(), grove = new SpiritGrove(shrine), omamori = new OmamoriCase(shrine), luck = new Rng(9);
   const pairs = Object.keys(PATHS).flatMap((a, i, all) => all.slice(i + 1).map(b => [a, b]));
-  let total = 0;
+  let total = 0, beaten;
   console.log('run  realm   wave  relics  minutes    jade  hours so far  studies  omamori  guardians');
   for (let r = 1; r <= runs; r++) {
-    const realm = shrine.openRealms.at(-1);
+    const open = shrine.openRealms, realm = open.at(open.at(-1) === beaten ? -2 : -1);
     const b = bot.play(shrine.levels, { seed: r * 101, relics: shrine.relics, research: research.levels, spirits: grove.levels, omamori: omamori.wornLevels, realm, paths: pairs[(r * 7) % pairs.length] }), minutes = b.time / 60;
+    beaten = b.wave < 10 ? realm : null;
     const { jade, relics } = shrine.bank(b);
     omamori.bank(b.wave, relics);
     bot.offerAll(omamori, () => luck.next());
