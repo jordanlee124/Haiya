@@ -43,11 +43,7 @@ export class BookView {
             <p class="lore">Reach wave ${VOWS[page].wave} here without buying ${TABS[VOWS[page].without]} upgrades during the run. The ones that last are fine.</p><p class="tally"></p></article>
         </div></section>`).join('');
     $('roofs').innerHTML = Object.keys(ROOFS).map(id => `<button data-id="${id}"><canvas aria-hidden="true"></canvas><b>${ROOFS[id].name}</b><span></span></button>`).join('');
-    this.show();
   }
-
-  // Puts the chosen roof on the pagoda.
-  show() { this.game.renderer.roof = ROOFS[this.game.book.roof].colours; }
 
   open() {
     const { game } = this;
@@ -64,7 +60,6 @@ export class BookView {
     game.book.wear(id);
     game.sound.play('swap');
     game.save();
-    this.show();
     this.update();
   }
 
@@ -77,7 +72,8 @@ export class BookView {
   }
 
   update() {
-    const { book, battle, shrine } = this.game, door = $('bookDoor');
+    const { book, battle, shrine, renderer } = this.game, door = $('bookDoor');
+    renderer.roof = ROOFS[book.roof].colours;
     if (battle) { this.announce(book.record(battle)); return; }
     door.hidden = !shrine.runs;
     door.classList.toggle('news', book.unseen > 0);
