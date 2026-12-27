@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="scrolls.css">
 <link rel="stylesheet" href="omamori.css">
 <link rel="stylesheet" href="realms.css">
+<link rel="stylesheet" href="book.css">
 </head>
 <body>
 <main id="game">
@@ -43,6 +44,7 @@
       <div id="homeDoors">
         <button id="homeScrolls" class="scrollsDoor" hidden><b>Scroll shrine</b><span></span></button>
         <button id="omamoriDoor" hidden><b>Omamori</b><span></span></button>
+        <button id="bookDoor" hidden><b>Yokai book</b><span></span></button>
         <button id="move">Move save</button>
       </div>
     </div>
@@ -140,6 +142,19 @@
       <button id="offer">Offer 3</button>
     </div>
     <div id="omamoriList"></div>
+  </div>
+</dialog>
+
+<dialog id="book" aria-labelledby="bookTitle">
+  <header>
+    <h2 id="bookTitle">Yokai book</h2>
+    <span id="bookCount"></span>
+    <button id="bookClose">Close</button>
+  </header>
+  <div id="bookBody">
+    <section id="goals"><h3>Nearest stamps</h3><ol id="goalList"></ol></section>
+    <div id="pages"></div>
+    <section id="roofBox"><h3>Pagoda roofs</h3><p class="whole">Complete pages bring new looks. They change nothing else.</p><div id="roofs" role="group" aria-label="Pagoda roofs"></div></section>
   </div>
 </dialog>
 <script type="module" src="src/main.js"></script>

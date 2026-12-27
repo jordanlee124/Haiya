@@ -14,6 +14,8 @@ The twist is the **charm ring**: bolts take their element from five slots in ord
 
 **Four realms** get harder and pay more jade. Beating the boss at a set wave opens the next one: Blossom vale, Moonlit bamboo, Snow pass, Gates of Yomi. Each has its own yokai, boss and scenery, and you pick one between runs. Every realm's bosses leave their own relics, while scribes and away time go by the best wave in any realm.
 
+**The yokai book** fills itself in as yokai fall: sixteen entries over four pages, each with three stamps to earn. Every realm also has a vow, which is to get far without buying from one upgrade tab. Stamps pay a little jade once, and whole pages bring new roofs for the pagoda, which only change how it looks.
+
 ## Run it
 
 There is no build step and nothing to install.
@@ -36,6 +38,7 @@ npm run balance  # a bot plays 40 runs, then compares charm orders and paths
 | `src/Shrine.js` | What lasts between runs: jade, permanent upgrades and boss relics |
 | `src/SpiritGrove.js` | Which guardians are awake, their levels and prices |
 | `src/Research.js` | Scroll shrine studies, which run on the real clock even while the game is closed |
+| `src/yokai.js`, `src/YokaiBook.js` | What the yokai book says and asks for, and the record itself (`src/ui/BookView.js` shows it) |
 | `src/OmamoriCase.js`, `src/battle/Sash.js` | The omamori collected between runs, and what the worn ones do during one |
 | `src/Game.js` | The clock, saving, and moving between runs |
 | `src/ui/` | `Renderer` (canvas), `Hud` (overlays), `Panel` (upgrades and ring), `Sound` (music and effects made in code), and one file for each feature's screen, such as `ScrollShrine`, `OmamoriShelf`, `PathPanel` and `SpiritPanel` |

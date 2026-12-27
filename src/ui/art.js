@@ -113,7 +113,8 @@ export const SPRITES = {
   },
 };
 
-export function drawPagoda(c) {
+// roof: the shade, the light and the trim of the tiles.
+export function drawPagoda(c, [shade, light, trim] = ['#2c3767', '#4a5a96', '#ffc857']) {
   dot(c, '#4a5a4a77', 14, 10, 46, 17);
   shape(c, '#a9a49c', 'M-34 2H34L38 12Q0 22-38 12z'); shape(c, '#cdc7bb', 'M-34 2Q0-6 34 2 0 10-34 2z');
   const storey = (y, w, h) => {
@@ -122,9 +123,9 @@ export function drawPagoda(c) {
     shape(c, '#b52f25', `M${-w - 3} ${y - 3}H${w + 3}v3H${-w - 3}z`);
   };
   const roof = (y, w, top) => {
-    shape(c, '#2c3767', `M${-w - 5} ${y - 7}Q${-w * 0.7} ${y - 2} ${-top} ${y - 15}H${top}Q${w * 0.7} ${y - 2} ${w + 5} ${y - 7}Q${w * 0.8} ${y + 3} 0 ${y + 3} ${-w * 0.8} ${y + 3} ${-w - 5} ${y - 7}z`);
-    shape(c, '#4a5a96', `M${-w - 5} ${y - 7}Q${-w * 0.7} ${y - 2} ${-top} ${y - 15}H${top * 0.2}Q0 ${y - 4} ${-w * 0.2} ${y} ${-w * 0.8} ${y + 1} ${-w - 5} ${y - 7}z`);
-    line(c, '#ffc857', 1.6, `M${-w * 0.86} ${y - 0.5}Q0 ${y + 5} ${w * 0.86} ${y - 0.5}`);
+    shape(c, shade, `M${-w - 5} ${y - 7}Q${-w * 0.7} ${y - 2} ${-top} ${y - 15}H${top}Q${w * 0.7} ${y - 2} ${w + 5} ${y - 7}Q${w * 0.8} ${y + 3} 0 ${y + 3} ${-w * 0.8} ${y + 3} ${-w - 5} ${y - 7}z`);
+    shape(c, light, `M${-w - 5} ${y - 7}Q${-w * 0.7} ${y - 2} ${-top} ${y - 15}H${top * 0.2}Q0 ${y - 4} ${-w * 0.2} ${y} ${-w * 0.8} ${y + 1} ${-w - 5} ${y - 7}z`);
+    line(c, trim, 1.6, `M${-w * 0.86} ${y - 0.5}Q0 ${y + 5} ${w * 0.86} ${y - 0.5}`);
   };
   storey(3, 21, 20); shape(c, '#3a2030', 'M-5 3V-11H5V3z'); line(c, '#ffc857', 1.4, 'M0-10V2');
   roof(-17, 31, 17);
