@@ -39,6 +39,7 @@ export class Battle {
     this.castIn = 0;
     this.bellIn = 0;
     this.stats = { kills: 0, focus: 0, shatter: 0, overload: 0, stasis: 0 };
+    this.felled = {}; // how many of each yokai, until the yokai book writes them down
     this.events = []; // one-off effects for the renderer, which empties the list
   }
 
@@ -47,6 +48,7 @@ export class Battle {
   static fromJSON(data) {
     const b = revive(Battle, data);
     b.realm ??= 'vale'; // runs saved before there were realms
+    b.felled ??= {};
     b.rng = revive(Rng, data.rng);
     b.pagoda = revive(Pagoda, data.pagoda);
     b.ring = revive(CharmRing, data.ring);
@@ -205,6 +207,7 @@ export class Battle {
     if (foe.rise()) this.emit({ t: 'rise', x: foe.x, y: foe.y });
     if (foe.alive) return;
     this.stats.kills++;
+    this.felled[foe.kind] = (this.felled[foe.kind] || 0) + 1;
     this.pagoda.ki += foe.type.ki * this.pagoda.stat('bounty') * this.sash.killKi(this.rng);
     if (foe.isBoss) this.earnJade(waveJade(this.wave) * 1.5 * this.sash.bossJade);
     this.emit({ t: 'die', x: foe.x, y: foe.y, kind: foe.kind });

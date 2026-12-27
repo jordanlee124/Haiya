@@ -189,7 +189,7 @@ export class Renderer {
     for (const e of foes) if (e.y < 0) this.drawEnemy(e);
     this.spirits.update(battle, dt, this.calm.matches);
     this.spirits.draw(c, true);
-    c.save(); c.scale(0.95, 0.95); drawPagoda(c); c.restore();
+    c.save(); c.scale(0.95, 0.95); drawPagoda(c, this.roof); c.restore();
     this.drawRing(battle);
     for (const e of foes) if (e.y >= 0) this.drawEnemy(e);
     this.spirits.draw(c, false);
