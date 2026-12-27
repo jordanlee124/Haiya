@@ -37,14 +37,14 @@ test('a code with bad values loses only those', async () => {
   assert.deepEqual([shrine.jade, shrine.levels, shrine.bestWave, battle], [0, { damage: 4 }, 12, null]);
 });
 
-test('loading a save keeps the old one and blocks later saves from this page', () => {
+test('a replaced save is kept, and a full or blocked storage says so', () => {
   const kept = new Map();
-  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
   const store = new SaveStore();
-  store.save({ n: 1 });
-  assert.ok(store.replace({ n: 2 }, { n: 1 }));
-  assert.equal(store.save({ n: 1 }), false);
+  assert.ok(store.keep({ n: 1 }) && store.save({ n: 2 }));
   assert.deepEqual([new SaveStore().load(), store.backup()], [{ n: 2 }, { n: 1 }]);
+  globalThis.localStorage.setItem = () => { throw new Error('full'); };
+  assert.equal(store.keep({ n: 3 }), false);
   delete globalThis.localStorage;
 });
 

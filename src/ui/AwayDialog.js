@@ -6,7 +6,14 @@ const $ = id => document.getElementById(id);
 export class AwayDialog {
   constructor(game) {
     // "close" also fires for Escape, so a run never stays held behind a closed dialog.
-    $('away').addEventListener('close', () => game.setPaused(false));
+    $('away').addEventListener('close', () => { if (!this.dismissed) game.setPaused(false); this.dismissed = false; });
+  }
+
+  // Takes the message away without starting the run.
+  dismiss() {
+    if (!$('away').open) return;
+    this.dismissed = true;
+    $('away').close();
   }
 
   show({ seconds, jade, full }, shrine, inRun) {

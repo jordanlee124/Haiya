@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="scrolls.css">
 <link rel="stylesheet" href="omamori.css">
+<link rel="stylesheet" href="sync.css">
 <link rel="stylesheet" href="realms.css">
 </head>
 <body>
@@ -43,7 +44,7 @@
       <div id="homeDoors">
         <button id="homeScrolls" class="scrollsDoor" hidden><b>Scroll shrine</b><span></span></button>
         <button id="omamoriDoor" hidden><b>Omamori</b><span></span></button>
-        <button id="move">Move save</button>
+        <button id="move"><b>Move save</b><span id="moveState"></span></button>
       </div>
     </div>
 
@@ -96,6 +97,8 @@
 
 <dialog id="saves" aria-labelledby="savesTitle">
   <h2 id="savesTitle" tabindex="-1" autofocus>Move your save</h2>
+  <p id="syncText"></p>
+  <button id="syncChoose" class="main" hidden>Choose which progress to keep</button>
   <p id="saveHere"></p>
   <label for="codeOut">Take it to another device</label>
   <textarea id="codeOut" readonly rows="3" spellcheck="false"></textarea>
@@ -110,6 +113,15 @@
     <button id="undoLoad">Go back to it</button>
   </div>
   <button id="savesClose">Close</button>
+</dialog>
+
+<dialog id="sync" aria-labelledby="syncTitle">
+  <h2 id="syncTitle" tabindex="-1" autofocus>Which progress do you want to keep?</h2>
+  <p>You played on two devices before they could sync. The save you do not pick is kept on this device, so you can go back to it.</p>
+  <button id="syncMine"><b>This device <i id="syncMineAhead">Further along</i></b><span id="syncMineText"></span></button>
+  <button id="syncTheirs"><b>Your other device <i id="syncTheirsAhead">Further along</i></b><span id="syncTheirsText"></span></button>
+  <p id="syncNote" class="quiet" role="status"></p>
+  <button id="syncLater">Decide later</button>
 </dialog>
 
 <dialog id="scrolls" aria-labelledby="scrollsTitle">

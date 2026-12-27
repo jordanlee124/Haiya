@@ -42,6 +42,8 @@ npm run balance  # a bot plays 40 runs, then compares charm orders and paths
 
 Classes are one level deep. Enemies and upgrades are rows of data, so a new one usually needs no new class.
 
-Progress is saved in the browser it was played in. **Move save** turns it into a code to paste on another device (`src/SaveCode.js`). Loading a code replaces the save there and keeps the old one, so it can be undone. New saved data goes in `Game.snapshot()`, which codes use too.
+Progress is saved in the browser it was played in. **Move save** turns it into a code to paste on another device (`src/SaveCode.js`). Loading a code replaces the save there and keeps the old one, so it can be undone. New saved data goes in `Game.snapshot()`, which codes and syncing use too, and is read back in `Game.restore()`.
+
+On claude.ai, devices signed in to the same account also share one save by themselves (`src/Sync.js`, stored by `src/CloudSave.js`). The whole save moves, never a mix of two. If two devices were both played before they could sync, the game asks which to keep and keeps the other as a backup. The artifact has to declare `db` and `user`; anywhere else the game saves in the browser only.
 
 While you are away the pagoda gathers a fifth of your best run's jade rate, for 10 minutes per best wave, up to 8 hours (`Shrine.keepVigil`).
