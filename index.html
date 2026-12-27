@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Haiya pagoda defence</title>
-<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades: elemental paper charms arrange themselves, gifts and the temple bell work on their own, guardian spirits (tiger, phoenix, tortoise, dragon) come by themselves, and the game runs at up to ten times speed. Between runs the player spends jade on permanent upgrades and guardians, and sets tanuki scribes to long studies that finish in real time. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
+<meta name="claude:search" content="A Japanese fantasy idle tower defence game. One pagoda stands in a cherry blossom clearing while yokai (kappa, fox spirits, oni, haunted lanterns, tengu and giant skeletons) attack in endless waves. The player only buys upgrades and picks two of six paths for each run: elemental paper charms arrange themselves, gifts and the temple bell work on their own, guardian spirits (tiger, phoenix, tortoise, dragon) come by themselves, and the game runs at up to ten times speed. Beating bosses opens three harder realms (moonlit bamboo, a snow pass, the gates of the underworld) with their own yokai, bosses and richer rewards. Between runs the player spends jade on permanent upgrades and guardians, offers coins left by bosses for lucky omamori pouches to collect, level and wear, and sets tanuki scribes to long studies that finish in real time. Storybook look in blossom pink, vermilion and indigo. Similar in genre to The Tower, incremental and roguelite defence games.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Potta+One&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="scrolls.css">
+<link rel="stylesheet" href="omamori.css">
+<link rel="stylesheet" href="realms.css">
 </head>
 <body>
 <main id="game">
@@ -32,9 +34,15 @@
       <h1>Haiya</h1>
       <p id="homeText"></p>
       <p id="vigilText"></p>
+      <div id="realms" role="group" aria-label="Realm for the next run" hidden>
+        <button id="realmBack" aria-label="Previous realm">‹</button>
+        <p role="status"><b id="realmName"></b><span id="realmNote"></span></p>
+        <button id="realmNext" aria-label="Next realm">›</button>
+      </div>
       <button id="begin" class="main">Begin the watch</button>
       <div id="homeDoors">
         <button id="homeScrolls" class="scrollsDoor" hidden><b>Scroll shrine</b><span></span></button>
+        <button id="omamoriDoor" hidden><b>Omamori</b><span></span></button>
         <button id="move">Move save</button>
       </div>
     </div>
@@ -72,6 +80,7 @@
       <button role="tab" data-tab="defence">Defence</button>
       <button role="tab" data-tab="fortune">Fortune</button>
       <button role="tab" data-tab="spirits" id="spiritTab" hidden>Spirits</button>
+      <button role="tab" data-tab="paths" id="pathTab" hidden>Paths</button>
     </div>
     <div id="list"></div>
   </section>
@@ -115,6 +124,23 @@
     <label><input type="checkbox" id="carryOn"> Scribes start the next level by themselves</label>
     <div id="scrollList"></div>
   </section>
+</dialog>
+
+<dialog id="omamori" aria-labelledby="omamoriTitle">
+  <header>
+    <h2 id="omamoriTitle">Omamori</h2>
+    <span id="omamoriCoins"></span>
+    <button id="omamoriClose">Close</button>
+  </header>
+  <div id="omamoriBody">
+    <div id="sash" role="group" aria-label="Omamori worn on the next run"></div>
+    <div id="offering">
+      <p id="omamoriText" role="status"></p>
+      <button id="offerAll" hidden></button>
+      <button id="offer">Offer 3</button>
+    </div>
+    <div id="omamoriList"></div>
+  </div>
 </dialog>
 <script type="module" src="src/main.js"></script>
 </body>

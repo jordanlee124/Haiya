@@ -9,6 +9,9 @@ export const BOSS_EVERY = 10;
 export const BELL_COOLDOWN = 40;
 export const BELL_CROWD = 7; // foes in sight that make the bell ring
 
+export const CALL_EVERY = 6;  // seconds between broods called by a boss
+export const CALL_LIMIT = 12; // no more are called while this many are about
+
 // value(level): level is permanent levels plus levels bought in this run.
 // ki: first cost inside a run. jade: first cost between runs.
 export const UPGRADES = {
@@ -27,6 +30,8 @@ export const UPGRADES = {
 };
 export const KI_GROWTH = 1.13;
 export const JADE_GROWTH = 1.16;
+export const PATH_COSTS = [40, 90, 200, 500, 1300]; // ki for each step of a path
+export const PATH_LIMIT = 2; // paths that one run can walk
 
 export const BOONS = {
   stonelantern: { name: 'Stone lantern', stat: 'health', each: 0.2,  does: '+20% pagoda health' },
@@ -61,15 +66,52 @@ export const PLANS = {
 };
 
 // big: Shatter hits it twice as hard. hide: share of other damage it ignores.
-// free: cannot be slowed or frozen. from: first wave it appears in.
+// free: cannot be slowed or frozen. pack: how many arrive together. hops: moves in jumps.
+// guard: hits it shrugs off first. rises: share of health it gets up with, once.
+// crash: strikes once and is gone. Bosses only: calls: who it summons. chill: casting speed
+// while it is in sight. rage: how much faster it moves and strikes as its health runs out.
 export const ENEMIES = {
-  kappa:    { hp: 1,    dmg: 1,   speed: 26, size: 11, ki: 2.2, reach: 0,  from: 1 },
-  kitsune:  { hp: 0.6,  dmg: 0.8, speed: 52, size: 12, ki: 2.4, reach: 0,  from: 3 },
-  oni:      { hp: 4.5,  dmg: 2.5, speed: 15, size: 18, ki: 6,   reach: 0,  from: 5, big: true },
-  lantern:  { hp: 1.2,  dmg: 1.2, speed: 24, size: 12, ki: 4,   reach: 85, from: 7 },
-  tengu:    { hp: 1.6,  dmg: 1.6, speed: 40, size: 14, ki: 5,   reach: 0,  from: 16, free: true },
-  nurikabe: { hp: 4,    dmg: 3,   speed: 11, size: 20, ki: 9,   reach: 0,  from: 26, big: true, hide: 0.5 },
-  boss:     { hp: 22,   dmg: 6,   speed: 12, size: 30, ki: 40,  reach: 0,  from: 10, big: true },
+  kappa:    { hp: 1,    dmg: 1,   speed: 26, size: 11, ki: 2.2, reach: 0 },
+  kitsune:  { hp: 0.6,  dmg: 0.8, speed: 52, size: 12, ki: 2.4, reach: 0 },
+  oni:      { hp: 4.5,  dmg: 2.5, speed: 15, size: 18, ki: 6,   reach: 0, big: true },
+  lantern:  { hp: 1.2,  dmg: 1.2, speed: 24, size: 12, ki: 4,   reach: 85 },
+  tengu:    { hp: 1.6,  dmg: 1.6, speed: 40, size: 14, ki: 5,   reach: 0, free: true },
+  nurikabe: { hp: 4,    dmg: 3,   speed: 11, size: 20, ki: 9,   reach: 0, big: true, hide: 0.5 },
+  boss:     { hp: 22,   dmg: 6,   speed: 12, size: 30, ki: 40,  reach: 0, big: true, boss: true, name: 'Gashadokuro' },
+
+  karakasa:   { hp: 0.9,  dmg: 1.1, speed: 34, size: 12, ki: 2.6, reach: 0, hops: true },
+  kumo:       { hp: 0.3,  dmg: 0.4, speed: 44, size: 9,  ki: 0.9, reach: 0, pack: 3 },
+  jorogumo:   { hp: 20,   dmg: 5,   speed: 11, size: 30, ki: 45,  reach: 0, big: true, boss: true, name: 'Jorogumo', calls: 'kumo' },
+
+  yukidaruma: { hp: 1.8,  dmg: 1.6, speed: 20, size: 14, ki: 4,   reach: 0, guard: 3 },
+  okuri:      { hp: 0.8,  dmg: 1.1, speed: 58, size: 13, ki: 3,   reach: 0, free: true },
+  yukionna:   { hp: 20,   dmg: 5,   speed: 13, size: 28, ki: 50,  reach: 60, big: true, boss: true, name: 'Yuki-onna', free: true, chill: 0.65 },
+
+  hone:       { hp: 1.3,  dmg: 1.6, speed: 24, size: 13, ki: 3.4, reach: 0, rises: 0.5 },
+  wanyudo:    { hp: 1.4,  dmg: 5,   speed: 62, size: 14, ki: 4.5, reach: 0, crash: true },
+  orochi:     { hp: 26,   dmg: 6,   speed: 11, size: 34, ki: 60,  reach: 0, big: true, boss: true, name: 'Orochi', rage: 1.5 },
+};
+
+// Where a run takes place. foes: the first wave each yokai appears in; the first one listed is
+// the most common. hp, dmg and jade multiply those of the first realm.
+// after: the realm whose boss at the given wave must fall to open this one.
+export const REALMS = {
+  vale: {
+    name: 'Blossom vale', boss: 'boss', hp: 1, dmg: 1, jade: 1,
+    foes: { kappa: 1, kitsune: 3, oni: 5, lantern: 7, tengu: 16, nurikabe: 26 },
+  },
+  bamboo: {
+    name: 'Moonlit bamboo', boss: 'jorogumo', hp: 10, dmg: 6, jade: 2.5, after: { realm: 'vale', wave: 30 },
+    foes: { karakasa: 1, kumo: 2, kitsune: 4, lantern: 6, oni: 10, tengu: 18 },
+  },
+  snow: {
+    name: 'Snow pass', boss: 'yukionna', hp: 250, dmg: 50, jade: 5, after: { realm: 'bamboo', wave: 40 },
+    foes: { yukidaruma: 1, okuri: 2, oni: 6, karakasa: 8, nurikabe: 14, tengu: 20 },
+  },
+  yomi: {
+    name: 'Gates of Yomi', boss: 'orochi', hp: 5000, dmg: 350, jade: 10, after: { realm: 'snow', wave: 50 },
+    foes: { hone: 1, wanyudo: 3, lantern: 5, oni: 8, kumo: 10, nurikabe: 16, tengu: 22 },
+  },
 };
 export const enemyHp = w => 11 * 1.12 ** (w - 1) * (1 + 0.06 * (w - 1));
 export const enemyDmg = w => 3 * 1.085 ** (w - 1) * (1 + 0.04 * (w - 1));
@@ -84,3 +126,25 @@ export const SPIRIT_TRICKLE = 0.2; // share of each charge that reaches the othe
 export const SPIRIT_MAX = 10;
 export const AWAKEN_JADE = [40, 250, 2000, 15000]; // for the first guardian, the second...
 export const spiritJade = level => Math.ceil(60 * 2.2 ** (level - 1)); // to raise it from this level
+
+// Omamori: lucky pouches worn on a run. value(level) runs from level 1 to 5.
+// Each does something no upgrade, gift or relic does. says: the effect, given the shown value.
+export const OMAMORI = {
+  evil:    { name: 'Yakuyoke',      meaning: 'Warding off evil', kanji: '厄除', value: l => 0.25 + 0.15 * l, show: 'pct', says: v => `Once a run, a fatal blow instead restores ${v} of full health and throws every yokai back` },
+  home:    { name: 'Kanai anzen',   meaning: 'Safe home',        kanji: '家内', value: l => 1 + 2 * l,       show: 'num', says: v => `Stops the first ${v} blows of every wave` },
+  travel:  { name: 'Kotsu anzen',   meaning: 'Safe travels',     kanji: '交通', value: l => 0.06 + 0.04 * l, show: 'pct', says: v => `Every yokai walks ${v} slower, even tengu` },
+  healing: { name: 'Byoki heiyu',   meaning: 'Healing',          kanji: '平癒', value: l => 0.1 + 0.08 * l, show: 'pct', says: v => `Mends ${v} of full health when a wave begins` },
+  victory: { name: 'Katsumori',     meaning: 'Victory',          kanji: '勝守', value: l => 0.15 + 0.15 * l, show: 'pct', says: v => `Bosses, oni and stone walls take ${v} more damage` },
+  ties:    { name: 'En-musubi',     meaning: 'Tied fates',       kanji: '縁結', value: l => 0.15 + 0.09 * l, show: 'pct', says: v => `${v} of bolts also strike the nearest other yokai` },
+  trade:   { name: 'Shobai hanjo',  meaning: 'Thriving trade',   kanji: '商売', value: l => 22 - 2 * l,      show: 'num', says: v => `Every ${v}th upgrade in a run is free, whichever you pick` },
+  fortune: { name: 'Kaiun',         meaning: 'Better fortune',   kanji: '開運', value: l => 0.03 + 0.02 * l, show: 'pct', says: v => `${v} of slain yokai drop five times the ki` },
+  exams:   { name: 'Gokaku kigan',  meaning: 'Passing exams',    kanji: '合格', value: l => 0.1 + 0.08 * l,  show: 'pct', says: v => `${v} of gifts are given twice` },
+  wealth:  { name: 'Kin-un',        meaning: 'Money luck',       kanji: '金運', value: l => 0.25 + 0.35 * l, show: 'pct', says: v => `Bosses leave ${v} more jade` },
+};
+export const OMAMORI_COPIES = [1, 3, 6, 10, 15]; // copies needed in all for level 1, 2...
+export const OMAMORI_SLOTS = [1, 25, 50, 80];    // best wave needed for each slot
+export const OFFERING_COINS = 3;
+export const NEW_BOSS_COINS = 3; // for passing a boss for the first time; after that it leaves 1
+export const LUCKY_KI = 5;
+export const THROW_BACK = 150; // how far a warded fall pushes yokai
+export const TIE_REACH = 130;

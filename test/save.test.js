@@ -67,3 +67,18 @@ test('research and guardians travel in a code, and bad values in them are droppe
   const { research, spirits } = await decodeSave(await encodeSave(bad));
   assert.deepEqual([research, spirits], [{ levels: { ink: 20 }, studies: [], news: [], carryOn: true }, { levels: { byakko: 10 } }]);
 });
+
+test('a run with a realm, omamori, paths and guardians together resumes exactly from a code', async () => {
+  const bring = { realm: 'bamboo', relics: 6, spirits: { byakko: 2 }, omamori: { healing: 2, trade: 1 }, research: { ink: 2 } };
+  const b = new Battle({ damage: 40, health: 40 }, 5, bring);
+  b.pagoda.ki = 1e4;
+  b.paths.buy('cranes', b.pagoda);
+  b.paths.buy('treasure', b.pagoda);
+  const run = battle => { for (let i = 0; i < 60 * 30; i++) { if (battle.draft) battle.autoDraft(); battle.step(); } battle.events.length = 0; };
+  run(b);
+  const back = await decodeSave(await encodeSave(save({ battle: b, realm: 'bamboo', omamori: { coins: 2, copies: { healing: 3 }, worn: ['healing'] } })));
+  const again = Battle.fromJSON(back.battle);
+  run(b); run(again);
+  assert.equal(JSON.stringify(again), JSON.stringify(b));
+  assert.deepEqual([back.realm, back.omamori.worn, Object.keys(again.paths.walked)], ['bamboo', ['healing'], ['cranes', 'treasure']]);
+});
