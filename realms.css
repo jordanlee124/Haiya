@@ -12,3 +12,7 @@
   #home:has(#realms:not([hidden])) { gap: 7px; padding-block: 10px 10px; }
   #home:has(#realms:not([hidden])) #vigilText { display: none; } /* the welcome-back message says the same */
 }
+@media (orientation: landscape) and (max-height: 520px) {
+  #home:has(#realms:not([hidden])) { gap: 7px; padding-block: 8px; }
+  #home:has(#realms:not([hidden])) #vigilText { display: none; }
+}
