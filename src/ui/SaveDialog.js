@@ -3,9 +3,9 @@ import { fmt, fmtTime } from './format.js';
 
 const $ = id => document.getElementById(id);
 
-const describe = ({ shrine, battle, at }) => {
-  const parts = [`best wave ${shrine.bestWave ?? 0}`, `${fmt(shrine.jade ?? 0)} jade`];
-  if (battle) parts.push(`a run at wave ${Math.max(1, battle.wave ?? battle.waves.number)}`);
+export const describe = ({ shrine, battle, at }) => {
+  const parts = [`best wave ${shrine.bestWave ?? 0}`, `${shrine.runs ?? 0} ${shrine.runs === 1 ? 'run' : 'runs'} finished`, `${fmt(shrine.jade ?? 0)} jade`];
+  if (battle) parts.push(`${battle.trial ? 'a festival trial' : 'a run'} at wave ${Math.max(1, battle.wave ?? battle.waves.number)}`);
   const age = Date.now() - at;
   if (age > 60000) parts.push(`saved ${fmtTime(age)} ago`);
   return parts.join(', ');
@@ -29,7 +29,7 @@ export class SaveDialog {
     const { game } = this, now = game.snapshot(), backup = game.store.backup();
     $('saveHere').textContent = `On this device: ${describe(now)}.`;
     $('undoBox').hidden = !backup;
-    if (backup) $('undoText').textContent = `Before the last load: ${describe(backup)}.`;
+    if (backup) $('undoText').textContent = `Kept aside: ${describe(backup)}.`;
     $('codeIn').value = $('codeOut').value = $('copyNote').textContent = '';
     $('copyCode').disabled = true;
     this.read();
@@ -68,8 +68,14 @@ export class SaveDialog {
 
   replace(save) {
     if (!save) return;
-    // Starting afresh lets every part of the game read the new save for itself.
-    if (this.game.store.replace(save, this.game.snapshot())) location.reload();
-    else $('codeNote').textContent = 'This browser is not letting the game save, so nothing was changed.';
+    const { game } = this;
+    if (!game.store.keep(game.snapshot())) {
+      $('codeNote').textContent = 'This browser is not letting the game save, so nothing was changed.';
+      return;
+    }
+    game.adopt(save);
+    game.sync.loaded();
+    $('saves').close();
+    game.hud.toast('Save loaded. The one it replaced is kept under Move save.');
   }
 }
