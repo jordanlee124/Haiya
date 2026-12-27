@@ -18,7 +18,7 @@ export class Guide {
   constructor(progress, saved) {
     this.progress = progress;
     // Players from before the guide keep everything they could already use.
-    this.open = new Set(saved ? FEATURES.filter(id => saved.open?.includes(id)) : this.waiting.map(step => step.id));
+    this.open = new Set(Array.isArray(saved?.open) ? FEATURES.filter(id => saved.open.includes(id)) : this.waiting.map(step => step.id));
     this.fresh = this.has(saved?.fresh) ? saved.fresh : null; // opened by the last run, and not looked at yet
   }
 

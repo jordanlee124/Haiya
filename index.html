@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="festival.css">
 <link rel="stylesheet" href="realms.css">
 <link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
 <main id="game">
@@ -38,19 +39,20 @@
       <h1>Haiya</h1>
       <p id="homeText"></p>
       <p id="vigilText"></p>
+      <p id="homeHint" role="status" hidden></p>
       <div id="realms" role="group" aria-label="Realm for the next run" hidden>
         <button id="realmBack" aria-label="Previous realm">‹</button>
         <p role="status"><b id="realmName"></b><span id="realmNote"></span></p>
         <button id="realmNext" aria-label="Next realm">›</button>
       </div>
       <button id="begin" class="main">Begin the watch</button>
-      <button id="move"><b>Move save</b><span id="moveState"></span></button>
-      <div id="homeDoors">
-        <button id="homeScrolls" class="scrollsDoor" hidden><b>Scroll shrine</b><span></span></button>
-        <button id="omamoriDoor" hidden><b>Omamori</b><span></span></button>
-        <button id="bookDoor" hidden><b>Yokai book</b><span></span></button>
-        <button id="festivalDoor" hidden><b>Festival</b><span></span></button>
+      <div id="homeDoors" role="group" aria-label="Places to visit">
+        <button id="omamoriDoor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fdf3de" stroke-width="1.8" d="M12 8C7 5 8 1.500 12 1.500S17 5 12 8"/><path fill="#d63a26" d="M8 7h8l3 4v11H5V11z"/><path fill="#fdf3de" d="M9.500 12h5v7h-5z"/></svg><b>Omamori</b><span></span></button>
+        <button id="homeScrolls" class="scrollsDoor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fdf3de" d="M5 5h14v14H5z"/><path fill="#d63a26" d="M3 3h18v3H3zM3 18h18v3H3z"/><path stroke="#1b2350" stroke-width="1.6" stroke-linecap="round" d="M9 9h6M9 12h6M9 15h3"/></svg><b>Scrolls</b><span></span></button>
+        <button id="bookDoor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7683c9" d="M4 2h16v20H4z"/><path fill="#fdf3de" d="M8 2h12v20H8z"/><path fill="#d63a26" d="m10.500 7 2 2h3l2-2v6q-3.500 4-7 0z"/></svg><b>Yokai</b><span></span></button>
+        <button id="festivalDoor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fdf3de" d="M8 2h8v3H8zM8 19h8v3H8z"/><ellipse fill="#ff8a5c" cx="12" cy="12" rx="9" ry="7.500"/><path fill="none" stroke="#8f2016" d="M3.500 9.500h17M3 12h18M3.500 14.500h17"/></svg><b>Festival</b><span></span></button>
       </div>
+      <button id="move"><b>Move save</b><span id="moveState"></span></button>
     </div>
 
     <div id="draft" class="over" hidden>
@@ -69,6 +71,11 @@
   </section>
 
   <section id="panel" aria-label="Upgrades">
+    <ol id="firstSteps" hidden>
+      <li><b>Buy upgrades with ki.</b> Every yokai you beat leaves some. This is all you tap.</li>
+      <li><b>The rest looks after itself.</b> Charms, gifts and the temple bell work on their own.</li>
+      <li><b>Falling is part of it.</b> Every run leaves jade, for upgrades that last.</li>
+    </ol>
     <div id="ringBox">
       <div id="ring" role="group" aria-label="Charm ring, in firing order"></div>
       <p id="ringText"></p>

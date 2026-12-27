@@ -70,6 +70,7 @@ export class SyncView {
   update() {
     const { state, at } = this.game.sync;
     setText($('moveState'), SHORT[state]);
+    $('move').classList.toggle('choose', state === 'choose');
     $('syncChoose').hidden = state !== 'choose';
     const age = Date.now() - at;
     setText($('syncText'), LONG[state] ?? `Your devices share this save by themselves.${age > 60000 ? ` Last checked ${fmtTime(age)} ago.` : ''}`);

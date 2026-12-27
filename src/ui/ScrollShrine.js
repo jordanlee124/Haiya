@@ -73,15 +73,13 @@ export class ScrollShrine {
   updateDoors(research, shrine, battle, now) {
     const [home, run] = this.doors, free = research.hasFreeScribe(shrine), { next } = research;
     const done = research.news.length && free; // a scribe who carries on needs nothing from the player
-    home.hidden = run.hidden = !shrine.runs;
+    home.hidden = run.hidden = !this.game.guide.has('scrolls');
     if (!battle) run.hidden = true;
     const wait = next ? fmtTime(next.until - now) : '';
-    setText(home.lastElementChild, done ? `${this.names(research.news)} finished` : free ? 'A scribe is free' : wait ? `Next scroll in ${wait}` : 'Waiting for jade');
+    setText(home.lastElementChild, done ? 'Finished' : free ? 'Scribe free' : wait || 'Needs jade');
     setText(run.lastElementChild, done ? 'Done' : wait || (free ? 'Free' : 'No jade'));
     for (const door of this.doors) door.classList.toggle('news', !!done);
   }
-
-  names(ids) { return ids.length > 1 ? `${ids.length} scrolls` : RESEARCH[ids[0]].name; }
 
   advice(research, shrine, battle) {
     const { news } = research;

@@ -68,9 +68,9 @@ export class FestivalStall {
     } else this.seen = null;
     setText($('retreat'), trial ? "End today's trial" : 'Retreat and keep jade');
     const door = $('festivalDoor');
-    door.hidden = !festival.isOpen;
+    door.hidden = !this.game.guide.has('festival');
     door.classList.toggle('news', ready);
-    setText(door.lastElementChild, ready ? FESTIVALS[today].name : `Next in ${fmtTime(untilTomorrow())}`);
+    setText(door.lastElementChild, ready ? 'Today' : `In ${fmtTime(untilTomorrow())}`);
     if (battle || !this.dialog.open) return;
 
     const rule = FESTIVALS[today];

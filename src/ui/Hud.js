@@ -54,10 +54,10 @@ export class Hud {
     $('homeText').textContent = last?.text ? last.text : last
       ? `The pagoda stood until wave ${last.wave}${last.record && shrine.runs > 1 ? ', your best yet' : ''}. You gathered ${fmt(last.jade)} jade.${last.relics ? ` The fallen boss left ${last.relics === 1 ? 'a relic' : `${last.relics} relics`}: +20% damage and health for good.` : ' Spend it on upgrades that last.'}${last.coins ? ` Bosses left ${last.coins} coin${last.coins === 1 ? '' : 's'} for omamori.` : ''}${last.opened ? ` The way to ${REALMS[last.opened].name} is open.` : ''}`
       : shrine.runs
-        ? 'Spend jade on upgrades that last, then try again.'
+        ? ''
         : 'Hold the pagoda against endless waves. When it falls, the jade you gathered makes the next one stronger.';
     const perHour = Math.floor(shrine.vigilPerHour);
-    $('vigilText').textContent = perHour ? `While you are away it gathers ${fmt(perHour)} jade an hour, for up to ${fmtTime(shrine.vigilSeconds * 1000)}.` : '';
+    $('vigilText').textContent = perHour ? `While you are away the pagoda gathers ${fmt(perHour)} jade an hour, for up to ${fmtTime(shrine.vigilSeconds * 1000)}.` : '';
   }
 
   describe({ kind, id }, ring) {

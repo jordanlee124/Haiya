@@ -71,9 +71,8 @@ export class OmamoriShelf {
 
   update() {
     const { omamori, shrine, battle } = this.game, door = $('omamoriDoor');
-    // The first boss leaves the first coins, so there is nothing to show before that.
-    door.hidden = !omamori.found.length && !omamori.offerings;
-    setText(door.lastElementChild, omamori.offerings ? 'Coins to offer' : `Wearing ${omamori.worn.length} of ${omamori.slots}`);
+    door.hidden = !this.game.guide.has('omamori');
+    setText(door.lastElementChild, omamori.offerings ? coins(omamori.coins) : `${omamori.worn.length}/${omamori.slots} worn`);
     door.classList.toggle('news', omamori.offerings > 0);
     if (battle || !this.dialog.open) return;
 

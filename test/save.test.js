@@ -82,3 +82,9 @@ test('a run with a realm, omamori, paths and guardians together resumes exactly 
   assert.equal(JSON.stringify(again), JSON.stringify(b));
   assert.deepEqual([back.realm, back.omamori.worn, Object.keys(again.paths.walked)], ['bamboo', ['healing'], ['cranes', 'treasure']]);
 });
+
+test('what the guide has opened travels in a code, and a broken guide is dropped', async () => {
+  const guide = { open: ['spirits'], fresh: 'spirits' };
+  assert.deepEqual((await decodeSave(await encodeSave(save({ guide })))).guide, guide);
+  for (const bad of [{ open: 'all' }, 'all', 5]) assert.equal((await decodeSave(await encodeSave(save({ guide: bad })))).guide, undefined);
+});
