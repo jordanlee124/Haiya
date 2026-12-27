@@ -37,7 +37,7 @@ export const VOWS = {
   vale:   { wave: 20, without: 'fortune', name: 'Vow of the empty purse' },
   bamboo: { wave: 30, without: 'defence', name: 'Vow of open doors' },
   snow:   { wave: 35, without: 'fortune', name: 'Vow of cold hands' },
-  yomi:   { wave: 20, without: 'attack',  name: 'Vow of the silent brush' },
+  yomi:   { wave: 30, without: 'attack',  name: 'Vow of the silent brush' },
 };
 
 // Looks for the pagoda: the shade, the light and the trim of its roofs. They change nothing else.

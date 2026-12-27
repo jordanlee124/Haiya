@@ -55,7 +55,7 @@ export class Pagoda {
     this.hp += this.stat('health') - before;
   }
 
-  mend(dt) { this.hp = Math.min(this.stat('health'), this.hp + this.stat('regen') * dt); }
+  mend(dt) { this.heal(this.stat('regen') * dt); }
   heal(share) { this.hp = Math.min(this.stat('health'), this.hp + this.stat('health') * share); }
   takeHit(damage) { this.hp = Math.max(0, this.hp - damage * (1 - this.stat('armour'))); }
   get fallen() { return this.hp <= 0; }
