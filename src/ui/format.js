@@ -11,7 +11,7 @@ export function fmt(n) {
 export const showStat = {
   num: fmt,
   rate: v => `${v.toFixed(2)}/s`,
-  persec: v => `${fmt(v)}/s`,
+  persec: v => `${(v * 100).toFixed(1)}%/s`,
   pct: v => `${(v * 100).toFixed(v < 0.995 && (v * 100) % 1 > 0.05 ? 1 : 0)}%`,
   secs: v => `${v}s`,
   mult: v => `×${v.toFixed(2)}`,

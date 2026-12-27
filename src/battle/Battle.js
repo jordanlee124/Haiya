@@ -1,4 +1,4 @@
-import { ENEMIES, REALMS, SPAWN_RADIUS, CALL_EVERY, CALL_LIMIT, BELL_CROWD, waveJade, isDraftWave } from '../data.js';
+import { ENEMIES, REALMS, SPAWN_RADIUS, CALL_EVERY, CALL_LIMIT, BELL_CROWD, waveJade, isDraftWave, BOSS_WARDING } from '../data.js';
 import { Rng } from './Rng.js';
 import { Pagoda } from './Pagoda.js';
 import { CharmRing } from './CharmRing.js';
@@ -151,7 +151,7 @@ export class Battle {
       const blocked = this.spirits.here('genbu') || this.sash.stopsBlow();
       if (!blocked) this.pagoda.takeHit(e.dmg);
       this.emit({ t: blocked ? 'blocked' : 'struck', x: e.x, y: e.y, ranged: e.type.reach > 0 });
-      if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? 0.3 : 1), 'bolt');
+      if (thorns) this.damage(e, e.max * thorns * (e.isBoss ? BOSS_WARDING : 1), 'bolt');
       if (e.type.crash && e.alive) { e.hp = 0; this.emit({ t: 'die', x: e.x, y: e.y, kind: e.kind }); }
     }
   }

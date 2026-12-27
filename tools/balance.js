@@ -1,5 +1,5 @@
 // Plays a series of runs with a simple bot and prints how progress feels.
-// Usage: npm run balance [-- runs]
+// Usage: npm run balance [-- runs], or npm run balance -- choices
 import { UPGRADES, RESEARCH } from '../src/data.js';
 import { Rng } from '../src/battle/Rng.js';
 import { Battle } from '../src/battle/Battle.js';
@@ -14,8 +14,9 @@ const WEIGHT = { damage: 1, speed: 1.2, crit: 2, critPow: 2.2, range: 2.5, healt
 
 export class Bot {
   // Buys whatever is cheapest once weighted by usefulness. Works on a Pagoda or a Shrine.
-  shop(shop) {
-    const [id] = Object.keys(UPGRADES).filter(x => !shop.maxed(x) && !shop.isClosed?.(x)).sort((a, b) => shop.cost(a) * WEIGHT[a] - shop.cost(b) * WEIGHT[b]);
+  // without: a tab, or one upgrade, that it leaves alone.
+  shop(shop, without) {
+    const [id] = Object.keys(UPGRADES).filter(x => x !== without && UPGRADES[x].tab !== without && !shop.maxed(x) && !shop.isClosed?.(x)).sort((a, b) => shop.cost(a) * WEIGHT[a] - shop.cost(b) * WEIGHT[b]);
     return shop.buy(id);
   }
 
@@ -38,19 +39,19 @@ export class Bot {
     omamori.worn = omamori.found.sort((a, b) => omamori.level(b) - omamori.level(a)).slice(0, omamori.slots);
   }
 
-  play(permanent, { seed, relics, plan, research, spirits, omamori, realm, ring, paths = [], maxWave = 400 } = {}) {
-    return this.fight(new Battle(permanent, seed, { relics, plan, research, spirits, omamori, realm }), { ring, paths, maxWave });
+  play(permanent, { seed, relics, plan, research, spirits, omamori, realm, ring, paths = [], without, maxWave = 400 } = {}) {
+    return this.fight(new Battle(permanent, seed, { relics, plan, research, spirits, omamori, realm }), { ring, paths, without, maxWave });
   }
 
   // Plays a battle that is already set up.
-  fight(battle, { ring, paths = [], maxWave = 400 } = {}) {
+  fight(battle, { ring, paths = [], without, maxWave = 400 } = {}) {
     if (ring) battle.ring.slots = [...ring];
     for (let tick = 1; !battle.over && battle.wave < maxWave; tick++) {
       battle.step();
       battle.events.length = 0;
       if (battle.draft) { if (ring) battle.draft = null; else battle.autoDraft(); }
       if (tick % 15) continue;
-      if (!this.walk(battle, paths)) this.shop(battle.pagoda);
+      if (!this.walk(battle, paths)) this.shop(battle.pagoda, without);
     }
     return battle;
   }
@@ -101,8 +102,27 @@ function styles(bot, title, setup) {
   }
 }
 
+// The same runs without one tab of upgrades, or one defence upgrade. Permanent levels stay.
+// Every kind should cost some waves to leave out.
+function choices(bot, title, setup, seeds = 24) {
+  const paths = Object.keys(PATHS), defence = Object.keys(UPGRADES).filter(id => UPGRADES[id].tab === 'defence');
+  console.log(`\n${title}, average wave over ${seeds} seeds:`);
+  for (const without of [undefined, 'attack', 'defence', 'fortune', ...defence]) {
+    let waves = 0;
+    for (let k = 0; k < seeds; k++) waves += bot.play(setup.levels, { seed: 7 + k * 13, relics: setup.relics, realm: setup.realm, paths: [paths[k % 6], paths[(k * 5 + 1) % 6]], without }).wave;
+    console.log(' ', (without ? `without ${without}` : 'every upgrade').padEnd(32), (waves / seeds).toFixed(1));
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const bot = new Bot();
+  if (process.argv[2] === 'choices') {
+    const even = l => Object.fromEntries(Object.keys(UPGRADES).map(id => [id, Math.min(l, UPGRADES[id].max ?? l)]));
+    choices(bot, 'First run', { levels: {}, relics: 0 });
+    choices(bot, 'Blossom vale, every upgrade at level 8', { levels: even(8), relics: 2 });
+    choices(bot, 'Snow pass, every upgrade at level 40', { levels: even(40), relics: 10, realm: 'snow' }, 12);
+    process.exit();
+  }
   campaign(bot, Number(process.argv[2]) || 40);
   const rings = ['fire storm fire storm frost', 'fire fire storm storm frost', 'fire storm storm fire frost', 'storm fire fire storm frost', 'fire fire fire fire fire'];
   orders(bot, 'Early', { levels: { damage: 10, health: 10, speed: 5 }, relics: 0 }, rings);

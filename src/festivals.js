@@ -19,7 +19,7 @@ export const FESTIVALS = {
   setsubun: {
     name: 'Setsubun', kanji: '節分', scene: 'snow',
     says: 'Only big yokai come. Each one slain pays double ki.',
-    foes: { oni: 1, nurikabe: 8 }, many: 0.9, hp: 3, dmg: 2.5, stats: { bounty: 2 },
+    foes: { oni: 1, nurikabe: 8 }, many: 0.9, hp: 2.7, dmg: 2.3, stats: { bounty: 2 },
   },
   hina: {
     name: 'Hinamatsuri', kanji: '雛祭', scene: 'vale',

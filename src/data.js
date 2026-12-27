@@ -14,20 +14,23 @@ export const CALL_LIMIT = 12; // no more are called while this many are about
 
 // value(level): level is permanent levels plus levels bought in this run.
 // ki: first cost inside a run. jade: first cost between runs.
+// Repairs and Warding are shares of full health, the pagoda's and the foe's. So they keep up with
+// both however high the waves go, and every point of health is worth more with them.
 export const UPGRADES = {
   damage:  { tab: 'attack',  name: 'Bolt damage',     ki: 10, jade: 6,  value: l => 6 * 1.07 ** l + 1.5 * l, show: 'num' },
   speed:   { tab: 'attack',  name: 'Casting speed',   ki: 14, jade: 8,  max: 60, value: l => 1 + 0.05 * l, show: 'rate' },
   crit:    { tab: 'attack',  name: 'Critical chance', ki: 16, jade: 9, max: 60, value: l => 0.03 + 0.01 * l, show: 'pct' },
   critPow: { tab: 'attack',  name: 'Critical power',  ki: 14, jade: 9, value: l => 1.8 + 0.08 * l, show: 'mult' },
   range:   { tab: 'attack',  name: 'Sight',           ki: 18, jade: 10, max: 40, value: l => 130 + 3 * l, show: 'num' },
-  health:  { tab: 'defence', name: 'Pagoda health',   ki: 10, jade: 6,  value: l => 60 * 1.07 ** l + 12 * l, show: 'num' },
-  regen:   { tab: 'defence', name: 'Repairs',         ki: 12, jade: 7,  value: l => 0.4 * 1.06 ** l + 0.35 * l, show: 'persec' },
-  armour:  { tab: 'defence', name: 'Thick walls',     ki: 16, jade: 9,  max: 80, value: l => l / (l + 60), show: 'pct' },
-  thorns:  { tab: 'defence', name: 'Warding',         ki: 15, jade: 9,  max: 30, value: l => 0.01 * l, show: 'pct' },
+  health:  { tab: 'defence', name: 'Pagoda health',   ki: 10, jade: 6,  value: l => 50 * 1.07 ** l + 18 * l, show: 'num' },
+  regen:   { tab: 'defence', name: 'Repairs',         ki: 12, jade: 7,  value: l => 0.01 * l ** 0.35, show: 'persec' },
+  armour:  { tab: 'defence', name: 'Thick walls',     ki: 16, jade: 9,  max: 150, value: l => l / (l + 12), show: 'pct' },
+  thorns:  { tab: 'defence', name: 'Warding',         ki: 15, jade: 9,  max: 100, value: l => 0.12 * l ** 0.35, show: 'pct' },
   bounty:  { tab: 'fortune', name: 'Ki per kill',     ki: 15, jade: 8,  value: l => 1 + 0.08 * l, show: 'mult' },
   tribute: { tab: 'fortune', name: 'Ki per wave',     ki: 12, jade: 7,  value: l => 12 + 8 * l, show: 'num' },
   tithe:   { tab: 'fortune', name: 'Jade earned',     ki: 40, jade: 14, max: 60, value: l => 1 + 0.04 * l, show: 'mult' },
 };
+export const BOSS_WARDING = 0.5; // the share of Warding that hurts a boss
 export const KI_GROWTH = 1.13;
 export const JADE_GROWTH = 1.16;
 export const PATH_COSTS = [40, 90, 200, 500, 1300]; // ki for each step of a path
@@ -93,7 +96,8 @@ export const ENEMIES = {
 };
 
 // Where a run takes place. foes: the first wave each yokai appears in; the first one listed is
-// the most common. hp, dmg and jade multiply those of the first realm.
+// the most common. hp, dmg and jade multiply those of the first realm. For a realm just
+// as hard, more hp and less dmg favours defence upgrades, and the reverse favours attack.
 // after: the realm whose boss at the given wave must fall to open this one.
 export const REALMS = {
   vale: {
@@ -101,20 +105,20 @@ export const REALMS = {
     foes: { kappa: 1, kitsune: 3, oni: 5, lantern: 7, tengu: 16, nurikabe: 26 },
   },
   bamboo: {
-    name: 'Moonlit bamboo', boss: 'jorogumo', hp: 14, dmg: 7, jade: 2.5, after: { realm: 'vale', wave: 30 },
+    name: 'Moonlit bamboo', boss: 'jorogumo', hp: 12, dmg: 12, jade: 2.5, after: { realm: 'vale', wave: 30 },
     foes: { karakasa: 1, kumo: 2, kitsune: 4, lantern: 6, oni: 10, tengu: 18 },
   },
   snow: {
-    name: 'Snow pass', boss: 'yukionna', hp: 700, dmg: 80, jade: 5, after: { realm: 'bamboo', wave: 50 },
+    name: 'Snow pass', boss: 'yukionna', hp: 600, dmg: 200, jade: 5, after: { realm: 'bamboo', wave: 50 },
     foes: { yukidaruma: 1, okuri: 2, oni: 6, karakasa: 8, nurikabe: 14, tengu: 20 },
   },
   yomi: {
-    name: 'Gates of Yomi', boss: 'orochi', hp: 60000, dmg: 900, jade: 10, after: { realm: 'snow', wave: 70 },
+    name: 'Gates of Yomi', boss: 'orochi', hp: 50000, dmg: 7500, jade: 10, after: { realm: 'snow', wave: 70 },
     foes: { hone: 1, wanyudo: 3, lantern: 5, oni: 8, kumo: 10, nurikabe: 16, tengu: 22 },
   },
 };
-export const enemyHp = w => 11 * 1.12 ** (w - 1) * (1 + 0.06 * (w - 1));
-export const enemyDmg = w => 3 * 1.085 ** (w - 1) * (1 + 0.04 * (w - 1));
+export const enemyHp = w => 14 * 1.125 ** (w - 1) * (1 + 0.08 * (w - 1));
+export const enemyDmg = w => 1.9 * 1.1 ** (w - 1) * (1 + 0.04 * (w - 1));
 export const enemyCount = w => Math.min(34, Math.floor(8 + w * 0.8));
 export const waveJade = w => (2 + 0.55 * w ** 1.15) * 1.02 ** Math.max(0, w - 20);
 export const isDraftWave = w => w % 4 === 2; // a choice after waves 2, 6, 10...

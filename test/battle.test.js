@@ -4,6 +4,8 @@ import { Battle } from '../src/battle/Battle.js';
 import { Enemy } from '../src/battle/Enemy.js';
 import { linkOf } from '../src/battle/Link.js';
 import { Shrine } from '../src/Shrine.js';
+import { BOSS_WARDING } from '../src/data.js';
+import { Bot } from '../tools/balance.js';
 import { upgradeV1 } from '../src/SaveStore.js';
 
 const run = (battle, seconds) => {
@@ -164,4 +166,32 @@ test('a run needs no taps: the bell rings itself when a crowd is close', () => {
   for (let i = 0; i < 8; i++) b.enemies.push(Enemy.spawn(b.nextId++, 'oni', 5, 80, i));
   b.step();
   assert.ok(b.bellIn > 0);
+});
+
+test('repairs mend a share of full health, so they keep up with it', () => {
+  for (const levels of [{ regen: 10 }, { regen: 10, health: 60 }]) {
+    const { pagoda } = new Battle(levels, 1), full = pagoda.stat('health');
+    pagoda.hp = full / 2;
+    pagoda.mend(1);
+    assert.ok(Math.abs(pagoda.hp / full - 0.5 - pagoda.stat('regen')) < 1e-9);
+    pagoda.mend(1000);
+    assert.equal(pagoda.hp, full);
+  }
+});
+
+test('warding takes a share of the health of whoever strikes, and less from a boss', () => {
+  for (const [kind, share] of [['oni', 1], ['boss', BOSS_WARDING]]) {
+    const b = new Battle({ thorns: 10 }, 1), foe = Enemy.spawn(1, kind, 1, 30, 0);
+    foe.hitIn = 0;
+    b.enemies.push(foe);
+    b.moveEnemies(1 / 30);
+    assert.ok(Math.abs(foe.hp / foe.max - (1 - b.pagoda.stat('thorns') * share)) < 1e-9, kind);
+  }
+});
+
+test('leaving out defence or attack upgrades costs waves', () => {
+  const bot = new Bot(), levels = Object.fromEntries(['damage', 'speed', 'crit', 'critPow', 'range', 'health', 'regen', 'armour', 'thorns', 'bounty', 'tribute'].map(id => [id, 8]));
+  const waves = without => [1, 2, 3, 4, 5, 6, 7, 8].reduce((sum, k) => sum + bot.play(levels, { seed: k * 13, relics: 2, without }).wave / 8, 0);
+  const all = waves();
+  for (const tab of ['attack', 'defence']) assert.ok(all - waves(tab) > 1.5, tab);
 });

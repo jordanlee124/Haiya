@@ -26,6 +26,7 @@ There is no build step and nothing to install.
 npm start        # then open http://localhost:8080
 npm test         # rules, saving and rewards
 npm run balance  # a bot plays 40 runs, then compares charm orders and paths
+npm run balance -- choices  # what each kind of upgrade is worth: waves lost by leaving it out
 npm run trials   # a bot plays every festival, to compare how hard they are
 ```
 
