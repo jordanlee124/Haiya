@@ -1,0 +1,65 @@
+/* Daily festival trials: the door on the home screen, the goals above a run, and the festival screen. */
+#home #festivalDoor { margin-top: 0; }
+#festivalDoor { display: grid; background: #1b2350e6; border: 2px solid var(--pink); padding: 5px 16px; line-height: 1.2; }
+#festivalDoor span { font-weight: 500; font-size: 15px; color: var(--soft); }
+#festivalDoor.news { background: var(--red); border-color: #fff; } #festivalDoor.news span { color: #fff; }
+
+.lamp { display: inline-grid; justify-items: center; line-height: 1.1; }
+.lamp svg { width: 42px; height: 56px; }
+.lamp .cap { fill: #1d2147; } .lamp .paper { fill: #59629a; } .lamp .ribs { fill: none; stroke: #1d214755; stroke-width: 1.2; }
+.lamp.lit .paper { fill: #ff8a5c; } .lamp.lit svg { filter: drop-shadow(0 0 7px #ffc857); }
+
+#trialBar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-weight: 700; }
+#trialGoals { display: flex; gap: 10px; }
+#trialGoals .lamp { grid-auto-flow: column; align-items: center; gap: 4px; font-size: 15px; }
+#trialGoals .lamp svg { width: 18px; height: 24px; }
+
+#festival {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
+  background: var(--panel); grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0;
+}
+#festival header { display: flex; align-items: center; gap: 14px; padding: 10px 12px; background: var(--deep); }
+#festival h2 { font-size: 24px; }
+#festivalLanterns { font-weight: 800; color: #ffb08a; white-space: nowrap; }
+#festivalClose { margin-left: auto; }
+#festivalBody { overflow-y: auto; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+
+/* a stall under a striped awning, on a festival night */
+#festivalToday {
+  display: grid; justify-items: center; gap: 8px; padding: 34px 16px 18px; text-align: center;
+  background: radial-gradient(70% 80% at 50% 45%, #ff8a5c55, #ff8a5c00), repeating-linear-gradient(90deg, var(--red) 0 28px, #fff3e2 28px 56px) top / 100% 18px no-repeat, #1b2350;
+}
+#festivalKanji { font: 400 44px/1 'Potta One', 'Hiragino Mincho ProN', serif; color: #ffd98a; }
+#festivalName { font: 400 28px/1.1 'Potta One', 'Hiragino Mincho ProN', serif; margin: 0; }
+#festivalRule { font-size: 18px; max-width: 34ch; }
+#festivalGoals { display: flex; gap: 24px; margin-top: 4px; }
+#festivalPay, #festivalBest { max-width: 44ch; text-wrap: balance; font-size: 15px; color: var(--soft); }
+#festivalBest:empty { display: none; }
+
+#festival h3 { margin: 16px 12px 8px; font-size: 18px; }
+#keepsakes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; padding: 0 12px; }
+#keepsakes button {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 12px; align-content: center; text-align: left; padding: 8px 12px; line-height: 1.3;
+  font-weight: 500; border: 2px solid #0000;
+}
+#keepsakes canvas { width: 64px; height: 64px; grid-row: 1 / 4; border-radius: 8px; background: #24505a; }
+#keepsakes span { font-size: 15px; } #keepsakes i { font-style: normal; font-size: 14px; font-weight: 700; color: var(--pink); }
+#keepsakes .out { border-color: var(--pink); background: #4a59a0; }
+#keepsakes .missing { background: #2e3970; cursor: default; } #keepsakes .missing i { color: var(--soft); font-weight: 500; }
+#keepsakes .missing canvas { filter: grayscale(1) brightness(.6); }
+#keepsakes button:not(.missing):hover { background: #4a59a0; }
+
+@media (min-width: 860px) and (min-height: 521px) {
+  #festival { width: min(1000px, 94vw); height: min(760px, 92vh); margin: auto; border-radius: 14px; }
+  #festival header { padding: 14px 20px; } #festival h2 { font-size: 32px; }
+  #festival h3 { margin-inline: 20px; } #keepsakes { padding-inline: 20px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #festival header { padding-block: 6px; }
+  #festivalDoor { padding-block: 2px; }
+  /* the festival on the left, its goals and button on the right */
+  #festivalToday { grid-template-columns: 1fr 1fr; align-items: center; padding: 28px 16px 12px; gap: 4px 16px; }
+  #festivalKanji, #festivalName, #festivalRule, #festivalBest { grid-column: 1; }
+  #festivalGoals { grid-area: 1 / 2 / 3; margin: 0; } #festivalBegin { grid-area: 3 / 2; } #festivalPay { grid-area: 4 / 2; }
+  #festivalGoals .lamp svg { height: 44px; } #festivalKanji { font-size: 36px; }
+}

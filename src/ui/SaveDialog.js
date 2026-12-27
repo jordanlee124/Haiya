@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 
 export const describe = ({ shrine, battle, at }) => {
   const parts = [`best wave ${shrine.bestWave ?? 0}`, `${shrine.runs ?? 0} ${shrine.runs === 1 ? 'run' : 'runs'} finished`, `${fmt(shrine.jade ?? 0)} jade`];
-  if (battle) parts.push(`a run at wave ${Math.max(1, battle.wave ?? battle.waves.number)}`);
+  if (battle) parts.push(`${battle.trial ? 'a festival trial' : 'a run'} at wave ${Math.max(1, battle.wave ?? battle.waves.number)}`);
   const age = Date.now() - at;
   if (age > 60000) parts.push(`saved ${fmtTime(age)} ago`);
   return parts.join(', ');

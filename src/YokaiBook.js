@@ -71,6 +71,7 @@ export class YokaiBook {
   // Returns what is new.
   record(battle) {
     const news = { met: [], vows: [], roofs: [], stamps: 0, jade: 0 }, roofs = this.roofs;
+    if (battle.trial) return news; // a festival trial leaves every record alone
     const pay = (page, jade) => { news.stamps++; news.jade += jade * REALMS[page].jade; };
     for (const [kind, { page }] of Object.entries(YOKAI)) {
       const more = whole(battle.felled?.[kind]);

@@ -4,6 +4,11 @@ import { REALMS, WAVE_SECONDS, SPAWN_SECONDS, BOSS_EVERY, enemyCount } from '../
 export class Waves {
   constructor(realm = 'vale') { this.realm = realm; this.number = 0; this.clock = WAVE_SECONDS; this.queue = []; }
 
+  // What the wave now beginning is made of. Festival trials change these.
+  get land() { return REALMS[this.realm ?? 'vale']; }
+  get size() { return enemyCount(this.number); }
+  get led() { return this.number % BOSS_EVERY === 0; }
+
   get progress() { return Math.min(1, this.clock / WAVE_SECONDS); }
 
   // Returns true when it is time for the next wave.
@@ -12,13 +17,13 @@ export class Waves {
   begin(rng) {
     this.number++;
     this.clock = 0;
-    const { foes, boss } = REALMS[this.realm ?? 'vale'];
+    const { foes, boss } = this.land;
     const all = Object.keys(foes), kinds = all.filter(k => foes[k] <= this.number);
-    const n = enemyCount(this.number);
+    const n = this.size;
     for (let i = 0; i < n; i++) {
       this.queue.push({ at: (i / n) * SPAWN_SECONDS, kind: rng.next() < 0.45 ? all[0] : rng.pick(kinds) });
     }
-    if (this.number % BOSS_EVERY === 0) this.queue.push({ at: SPAWN_SECONDS, kind: boss });
+    if (this.led) this.queue.push({ at: SPAWN_SECONDS, kind: boss });
   }
 
   due() {

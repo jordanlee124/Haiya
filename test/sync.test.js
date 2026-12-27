@@ -152,3 +152,10 @@ test('compare adds up the best wave of every realm and does not guess when it is
   const going = (wave, realm) => ({ ...save(5, { vale: 20 }), battle: { realm, waves: { number: wave } } });
   assert.deepEqual([compare(going(9), save(5, { vale: 20 })), compare(going(9), going(12)), compare(going(9, 'bamboo'), save(6, { vale: 20 }))], [1, -1, 0]);
 });
+
+test('a festival trial is not mistaken for progress in a realm, and lanterns are not given up', () => {
+  const shrine = { runs: 3, bests: { vale: 12 }, bestWave: 12 };
+  assert.equal(compare({ shrine, battle: { trial: { id: 'x' }, wave: 40 } }, { shrine: { ...shrine, bests: { vale: 20 } } }), 0); // so the player is asked
+  assert.equal(compare({ shrine, festival: { lanterns: 3 } }, { shrine, festival: { lanterns: 0 } }), 1);
+  assert.equal(compare({ shrine, festival: { lanterns: 3 } }, { shrine: { ...shrine, runs: 4 }, festival: { lanterns: 0 } }), 0);
+});

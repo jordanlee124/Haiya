@@ -5,6 +5,7 @@ import { Research } from './Research.js';
 import { SpiritGrove } from './SpiritGrove.js';
 import { OmamoriCase } from './OmamoriCase.js';
 import { YokaiBook } from './YokaiBook.js';
+import { Festival } from './Festival.js';
 import { SaveStore } from './SaveStore.js';
 import { Sync } from './Sync.js';
 import { Renderer } from './ui/Renderer.js';
@@ -21,6 +22,7 @@ import { PathPanel } from './ui/PathPanel.js';
 import { SpiritPanel } from './ui/SpiritPanel.js';
 import { OmamoriShelf } from './ui/OmamoriShelf.js';
 import { BookView } from './ui/BookView.js';
+import { FestivalStall } from './ui/FestivalStall.js';
 import { fmt } from './ui/format.js';
 
 export const SPEEDS = [1, 2, 3, 5, 10];
@@ -50,6 +52,7 @@ export class Game {
     this.omamoriShelf = new OmamoriShelf(this);
     this.pathPanel = new PathPanel(this);
     this.bookView = new BookView(this);
+    this.stall = new FestivalStall(this);
     this.hud.showHome(null, this.shrine);
     this.returnFrom(saved.at);
     this.refresh();
@@ -70,6 +73,7 @@ export class Game {
     this.grove = new SpiritGrove(this.shrine, saved.spirits);
     this.omamori = new OmamoriCase(this.shrine, saved.omamori);
     this.book = new YokaiBook(this.shrine, saved.book);
+    this.festival = new Festival(this.shrine, saved.festival);
     this.battle = null;
     try { if (saved.battle) this.battle = Battle.fromJSON(saved.battle); } catch { /* a damaged run is dropped, progress is kept */ }
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;
@@ -100,7 +104,8 @@ export class Game {
     this.advance(dt);
     this.sync.tick(dt, this.running);
     if (this.battle && !this.paused) { this.sound.hear(this.battle.events); this.sound.music(); }
-    this.renderer.enter(this.battle?.realm ?? this.realms.shown);
+    this.renderer.keepsakes = this.festival.shown;
+    this.renderer.enter(this.battle?.scene ?? this.realms.shown);
     this.renderer.draw(this.battle, this.paused ? 0 : dt);
     this.sinceUi += dt;
     if (this.sinceUi > 0.1) { this.sinceUi = 0; this.refresh(); }
@@ -123,16 +128,33 @@ export class Game {
   }
 
   refresh() {
-    for (const part of [this.hud, this.syncView, this.panel, this.realms, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls, this.omamoriShelf, this.bookView]) part.update();
+    for (const part of [this.hud, this.syncView, this.panel, this.realms, this.spiritHud, this.spiritPanel, this.pathPanel, this.scrolls, this.omamoriShelf, this.bookView, this.stall]) part.update();
+  }
+
+  // Whether a run can start now. If not, `then` starts it once the other devices have been checked.
+  ready(then) {
+    const clear = this.sync.clear(() => { if (!this.battle && !this.sync.other) then(); });
+    if (!clear) this.hud.toast('Checking your other devices…');
+    return clear;
   }
 
   begin() {
     if (!this.realms.ready) return;
-    if (!this.sync.clear(() => { if (!this.battle && !this.sync.other) this.begin(); })) return this.hud.toast('Checking your other devices…');
-    this.battle = new Battle(this.shrine.levels, undefined, {
+    if (!this.ready(() => this.begin())) return;
+    this.start(new Battle(this.shrine.levels, undefined, {
       relics: this.shrine.relics, plan: this.plan, research: this.research.levels, spirits: this.grove.levels,
       omamori: this.omamori.wornLevels, realm: this.realm,
-    });
+    }));
+  }
+
+  beginTrial() {
+    if (!this.ready(() => this.beginTrial())) return;
+    const battle = !this.battle && this.festival.begin(this.plan);
+    if (battle) this.start(battle);
+  }
+
+  start(battle) {
+    this.battle = battle;
     this.paused = false;
     this.owed = 0;
     this.save();
@@ -142,8 +164,7 @@ export class Game {
   endRun() {
     this.sound.play('fall');
     this.bookView.update(); // the last moments count too
-    const result = this.shrine.bank(this.battle);
-    result.coins = this.omamori.bank(result.wave, result.relics);
+    const result = this.battle.trial ? { text: this.stall.report(this.festival.bank(this.battle)) } : this.bankRun();
     this.battle = null;
     this.paused = false;
     this.hud.showHome(result, this.shrine);
@@ -151,6 +172,12 @@ export class Game {
     this.sync.touch();
     this.sync.run();
     this.refresh();
+  }
+
+  bankRun() {
+    const result = this.shrine.bank(this.battle);
+    result.coins = this.omamori.bank(result.wave, result.relics);
+    return result;
   }
 
   returnFrom(time) {
@@ -184,7 +211,7 @@ export class Game {
     const { shrine, research, battle, speed, plan, realm, autoDraft } = this;
     // A tab closed while hidden was left when it was hidden, not when it closed.
     const at = this.leftAt ?? Date.now();
-    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, omamori: this.omamori, book: this.book, battle, speed, plan, realm, pickGifts: !autoDraft, muted: this.sound.muted, at }));
+    return JSON.parse(JSON.stringify({ shrine, research, spirits: this.grove, omamori: this.omamori, book: this.book, festival: this.festival, battle, speed, plan, realm, pickGifts: !autoDraft, muted: this.sound.muted, at }));
   }
 
   save() {

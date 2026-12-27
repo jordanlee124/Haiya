@@ -10,15 +10,17 @@ const SMALL = 60;         // seconds of play that may give way to another device
 const SENT_KEPT = 8;
 const TERMINAL = ['invalid_argument', 'quota_exceeded', 'revoked', 'not_granted', 'capability_disabled', 'capability_removed'];
 
-const waves = ({ shrine, battle }) => {
+const waves = ({ shrine, battle: any }) => {
+  const battle = any?.trial ? null : any; // a festival trial is no progress in a realm
   const bests = { ...(shrine.bests ?? { vale: shrine.bestWave ?? 0 }) }, realm = battle?.realm ?? 'vale';
   if (battle) bests[realm] = Math.max(bests[realm] ?? 0, battle.wave ?? battle.waves.number);
   return Object.values(bests).reduce((sum, wave) => sum + wave, 0);
 };
 const runs = ({ shrine }) => shrine.runs ?? 0;
+const lanterns = ({ festival }) => festival?.lanterns ?? 0;
 const runWave = ({ battle }) => (battle ? battle.wave ?? battle.waves.number : -1);
 // Whether a went at least as far as b. In the same run count, the run still going matters too.
-const reached = (a, b) => waves(a) >= waves(b) && (runs(a) > runs(b) || (runs(a) === runs(b) && runWave(a) >= runWave(b)));
+const reached = (a, b) => waves(a) >= waves(b) && lanterns(a) >= lanterns(b) && (runs(a) > runs(b) || (runs(a) === runs(b) && runWave(a) >= runWave(b)));
 // Which of two saves is ahead: 1 for the first, -1 for the second, 0 when it is not clear.
 export const compare = (a, b) => reached(a, b) - reached(b, a);
 

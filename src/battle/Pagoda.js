@@ -28,13 +28,15 @@ export class Pagoda {
     }
     value *= (RELIC[id] ?? 1) ** (this.relics || 0);
     for (const key in RESEARCH) if (RESEARCH[key].stat === id) value *= this.lore(key);
+    value *= this.favour?.[id] ?? 1; // what a festival multiplies
     return id === 'range' ? Math.min(SPAWN_RADIUS - 25, value) : value;
   }
 
   get nextFree() { return this.freeEvery > 0 && (this.purchases + 1) % this.freeEvery === 0; }
   cost(id) { return this.nextFree ? 0 : Math.ceil(UPGRADES[id].ki * KI_GROWTH ** (this.bought[id] || 0)); }
   maxed(id) { return isMaxed(id, this.level(id)); }
-  canBuy(id) { return this.ki >= this.cost(id) && !this.maxed(id); }
+  isClosed(id) { return !!this.closed?.includes(id); } // some upgrades cannot be bought at a festival
+  canBuy(id) { return !this.isClosed(id) && this.ki >= this.cost(id) && !this.maxed(id); }
 
   buy(id) {
     if (!this.canBuy(id)) return false;
